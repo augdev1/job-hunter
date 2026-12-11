@@ -56,7 +56,9 @@ class Settings(BaseSettings):
     tavily_api_key: str = Field(default="", alias="TAVILY_API_KEY")
     serpapi_api_key: str = Field(default="", alias="SERPAPI_API_KEY")
     default_search_queries_raw: str = Field(
-        default="vaga desenvolvedor python junior remoto,vaga engenheiro ia junior remoto",
+        default=(
+            "vaga ai engineer junior remoto,vaga engenheiro de ia llm rag langgraph junior remoto"
+        ),
         alias="DEFAULT_SEARCH_QUERIES",
     )
 

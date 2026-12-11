@@ -1,39 +1,32 @@
-# Perfil Profissional do Candidato: Augusto Sousa (GitHub: augdev1)
+# Perfil do Candidato: Augusto Sousa — AI Engineer (GitHub: augdev1)
 
-## Resumo
-Augusto Sousa e Desenvolvedor Backend Python, Engenheiro de IA (AI Engineer) e Desenvolvedor Full-Stack com foco pratico em Engenharia de Dados, APIs RESTful e integracao de solucoes de IA Generativa (LLMs, RAG e Agentes). Possui portfolio comprovado de projetos reais com Python 3.11/3.12, FastAPI, LangChain, LangGraph, Agno, PostgreSQL com pgvector, Redis, Docker, Apache Airflow, dbt, AWS e Google Cloud Platform (GCP/BigQuery).
+## Foco Principal (100% Prioritario)
+**AI Engineer / LLM Engineer (Nivel Estagio, Trainee ou Junior).**
+Objetivo direto: atuar no desenho, implementacao, avaliacao e deploy de sistemas de IA Generativa em producao — agentes autonomos, pipelines RAG, orquestracao com LangGraph/LangChain/Agno, validacao estruturada, guardrails e MLOps/LLMOps.
 
-## Objetivo de Carreira
-Buscando vagas de nivel Estagio, Trainee ou Junior em Desenvolvimento Backend Python, Engenharia de IA (AI Engineer / LLM Engineer) ou Engenharia de Dados. Preferencia por vagas 100% Remotas ou modelo Hibrido/Presencial nas regioes configuradas.
+## Core Stack: AI Engineering & LLMs
+- **Orquestracao de Agentes:** LangGraph (`StateGraph`, ReAct `create_react_agent`), LangChain, Agno.
+- **RAG e Busca Vetorial:** RAG hibrido (busca semantica + full-text search / RRF), RAG multimodal com OCR (Tesseract, PDFPlumber), PostgreSQL 16 + `pgvector` (indexacao HNSW, cosine similarity), embeddings vetoriais (`gemini-embedding-001` / 768d).
+- **Modelos e Provedores LLM:** Google Gemini API (`gemini-2.5-flash` / `gemini-3.8-flash`), Groq LPU (`LLaMA 3.1`, `LLaMA 3.3 70B`), structured outputs com Pydantic v2, controle de concorrencia (`asyncio.Semaphore`) e resiliencia/retry (`tenacity`).
+- **Qualidade, Seguranca e Avaliacao de IA:** Evaluation Harness automatizado com Golden Datasets, NVIDIA NeMo Guardrails (Input/Output Rails anti-jailbreak, anti-injection e anti-vazamento), Human-in-the-Loop (HITL), prevencao de alucinacoes.
+- **Backend para IA:** Python 3.11/3.12, FastAPI (APIs RESTful assincronas), Pydantic v2, SQLAlchemy 2.0 (async), Alembic, Redis 7 (locks distribuidos, deduplicacao, debouncer), Celery.
 
-## Competencias Tecnicas Comprovadas (GitHub: https://github.com/augdev1)
+## Diferenciais Complementares (Entrega End-to-End de Sistemas de IA)
+- **Cloud (AWS e GCP):**
+  - **AWS:** Arquitetura orientada a eventos (SQS, SNS, DynamoDB, EventBridge, Lambda, S3, emulacao via LocalStack).
+  - **GCP:** Google Cloud Platform, BigQuery, pipelines de dados e integracao com servicos Google AI / Gemini.
+- **DevOps e Engenharia de Producao:** Docker, Docker Compose, GitHub Actions (CI/CD, pre-deploy gates, smoke tests), Pytest, pytest-asyncio, Ruff, Mypy, Apache Airflow, dbt.
+- **Frontend Complementar:** React (19), TypeScript, JavaScript, HTML5, CSS3, Streamlit — capacidade de construir interfaces web para agentes, dashboards e produtos de IA.
 
-### IA Generativa, LLMs e Agentes
-- Orquestracao de Agentes: LangChain, LangGraph (`StateGraph`, ReAct `create_react_agent`), Agno.
-- RAG e Busca Semantica: RAG hibrido e multimodal, PostgreSQL 16 com extensao `pgvector` (indexacao HNSW e cosine similarity), embeddings vetoriais (Google Gemini Embeddings), OCR multimodal (Tesseract + PDFPlumber).
-- Provedores de LLM: Google Gemini API (`gemini-2.5-flash` / `gemini-3.8-flash`), Groq LPU (LLaMA 3.1 / LLaMA 3.3 70B).
-- Seguranca e Confiabilidade de IA: NVIDIA NeMo Guardrails (Input/Output Rails anti-jailbreak, anti-injection e anti-vazamento), Human-in-the-Loop (HITL), Evaluation Harness automatizado com casos ground-truth, validacao estrita de contratos com Pydantic v2.
+## Criterios de Compatibilidade de Vagas
+- **Vagas Alvo (Alta Prioridade):** AI Engineer, Engenheiro de IA, LLM Engineer, GenAI Engineer, Applied AI Engineer, Desenvolvedor de Agentes de IA / RAG (Estagio, Trainee ou Junior, preferencialmente Remoto ou Hibrido/Presencial nas regioes configuradas).
+- **Vagas Fora do Foco (Descartar ou Pontuar Baixo):**
+  - Vagas puramente tradicionais sem envolvimento com IA/LLMs/Agentes/RAG ou engenharia de dados/cloud para IA.
+  - Vagas que exijam 3 a 5+ anos de experiencia comercial senior (incluindo falsas vagas "Junior").
+  - Vagas com stack eliminatoria fora do perfil: Java/Spring Boot, C#/.NET, Ruby on Rails, PHP legado ou mobile nativo (Swift/Objective-C/Kotlin).
+  - Vagas 100% presenciais fora das regioes alvo sem opcao remota.
 
-### Backend, APIs e Arquitetura Distribuida
-- Linguagens: Python 3.11/3.12 (principal), SQL, JavaScript, TypeScript.
-- Frameworks Backend: FastAPI (assincrono, RESTful, OpenAPI/Swagger), Flask 3 (Factory pattern), Django 5.
-- Persistencia e ORM: PostgreSQL 16, SQLAlchemy 2.0 (async/Core), Alembic, SQLite, DynamoDB.
-- Concorrencia, Mensageria e Cache: Redis 7 (distributed lock com Lua script, deduplicacao SET NX, debouncer, session cache), Celery (workers assincronos distribuidos), Arquitetura Orientada a Eventos (EDA) com AWS SQS, SNS, EventBridge, Lambda e S3 (LocalStack).
-- Seguranca e AppSec: Autenticacao JWT, 2FA/TOTP (RFC 6238 integrado ao Google Authenticator), validacao HMAC em tempo constante (`hmac.compare_digest`), RBAC e PBKDF2-HMAC-SHA256.
-
-### Engenharia de Dados, Cloud e DevOps
-- Data Pipelines e Analytics: Apache Airflow (2.9 / 3.x), dbt (Star Schema), pandas, Metabase, ETL modular e idempotente.
-- Cloud: Google Cloud Platform (GCP / BigQuery), AWS (SQS, SNS, DynamoDB, EventBridge, Lambda, S3).
-- Containers e Qualidade: Docker, Docker Compose, Git, GitHub Actions (CI/CD), Pytest, pytest-asyncio, Ruff, Mypy, Harness Engineering e Test-First Delivery.
-- Frontend complementar: React (19), TypeScript, HTML5, CSS3, Streamlit.
-
-## Idiomas e Contato
-- Portugues: Nativo.
-- Ingles: Tecnico (leitura e escrita de documentacao tecnica e projetos em ingles).
+## Idiomas e Links
+- Portugues: Nativo | Ingles: Tecnico (leitura e escrita tecnica).
 - GitHub: https://github.com/augdev1
 - LinkedIn: https://www.linkedin.com/in/augusto-sousa-830719284/
-
-## Limitacoes e Requisitos Nao Atendidos
-- Perfil focado em oportunidades de entrada (Estagio, Trainee ou Junior); nao possui 3 a 5+ anos de experiencia comercial senior.
-- Nao possui experiencia profissional comprovada com Java/Spring Boot, C#/.NET, Ruby on Rails ou desenvolvimento mobile nativo (iOS Swift / Objective-C / Kotlin).
-- Nao possui disponibilidade para mudanca imediata para fora das regioes alvo em vagas 100% presenciais.
