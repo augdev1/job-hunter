@@ -16,7 +16,8 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY data ./data
 
-RUN pip install --upgrade pip && pip install .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip && pip install .
 
 RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app
 USER appuser

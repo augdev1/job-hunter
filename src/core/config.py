@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
     gemini_embedding_model: str = Field(
-        default="models/text-embedding-004",
+        default="models/gemini-embedding-001",
         alias="GEMINI_EMBEDDING_MODEL",
     )
     embedding_dimension: int = Field(default=768, ge=1, alias="EMBEDDING_DIMENSION")

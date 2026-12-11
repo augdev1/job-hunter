@@ -179,7 +179,10 @@ class ResilientGeminiService:
         async for attempt in self._build_retrying():
             with attempt:
                 async with self._semaphore:
-                    vector: list[float] = await embeddings.aembed_query(text)
+                    vector: list[float] = await embeddings.aembed_query(
+                        text,
+                        output_dimensionality=self._settings.embedding_dimension,
+                    )
                 return vector
 
         raise RuntimeError("Retry loop exited unexpectedly during embed_text.")
@@ -192,7 +195,10 @@ class ResilientGeminiService:
         async for attempt in self._build_retrying():
             with attempt:
                 async with self._semaphore:
-                    vectors: list[list[float]] = await embeddings.aembed_documents(texts)
+                    vectors: list[list[float]] = await embeddings.aembed_documents(
+                        texts,
+                        output_dimensionality=self._settings.embedding_dimension,
+                    )
                 return vectors
 
         raise RuntimeError("Retry loop exited unexpectedly during embed_documents.")
