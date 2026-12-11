@@ -29,7 +29,7 @@ def _utcnow() -> datetime:
 
 
 JSONType = JSON().with_variant(JSONB(), "postgresql")
-EmbeddingVectorType: Any = JSON().with_variant(Vector(768), "postgresql")
+EmbeddingVectorType: Any = Vector(768).with_variant(JSON(), "sqlite")
 
 
 class HuntRun(Base):
