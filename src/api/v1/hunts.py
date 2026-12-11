@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import (
@@ -17,17 +17,66 @@ from src.api.deps import (
 )
 from src.core.config import Settings
 from src.core.database import DatabaseManager
+from src.core.llm import ResilientGeminiService
 from src.graph.nodes import JobHunterNodes
+from src.graph.rag import ProfileRAGService
 from src.graph.workflow import execute_hunt_run
 from src.models.job import HuntRun
 from src.schemas.job import (
+    HuntListResponse,
     HuntRunStatus,
     HuntStatusResponse,
     HuntTriggerRequest,
     HuntTriggerResponse,
 )
+from src.tools.notifier import build_notifier
+from src.tools.search_jobs import build_search_provider
 
 router = APIRouter(prefix="/hunts", tags=["Hunts"])
+
+
+def _to_hunt_status_response(run_row: HuntRun) -> HuntStatusResponse:
+    return HuntStatusResponse(
+        run_id=run_row.id,
+        status=cast(HuntRunStatus, run_row.status),
+        queries=run_row.queries,
+        collected_count=run_row.collected_count,
+        deduplicated_count=run_row.deduplicated_count,
+        filtered_count=run_row.filtered_count,
+        approved_count=run_row.approved_count,
+        notified_count=run_row.notified_count,
+        error_message=run_row.error_message,
+        created_at=run_row.created_at,
+        started_at=run_row.started_at,
+        completed_at=run_row.completed_at,
+    )
+
+
+@router.get(
+    "",
+    response_model=HuntListResponse,
+    summary="List recent job hunt runs",
+)
+async def list_hunts(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: AsyncSession = Depends(get_session),
+) -> HuntListResponse:
+    """Return recent hunt runs ordered by creation timestamp descending."""
+    total = int((await session.execute(select(func.count(HuntRun.id)))).scalar_one())
+    rows = list(
+        (
+            await session.execute(
+                select(HuntRun).order_by(HuntRun.created_at.desc()).limit(limit).offset(offset)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return HuntListResponse(
+        items=[_to_hunt_status_response(row) for row in rows],
+        total=total,
+    )
 
 
 @router.post(
@@ -57,6 +106,35 @@ async def trigger_hunt(
             detail="At least one non-empty search query is required.",
         )
 
+    effective_nodes = nodes
+    if payload is not None and (
+        payload.disallowed_seniorities is not None
+        or payload.allowed_onsite_regions is not None
+        or payload.min_notify_score is not None
+    ):
+        override_updates: dict[str, object] = {}
+        if payload.disallowed_seniorities is not None:
+            override_updates["disallowed_seniorities_raw"] = ",".join(
+                payload.disallowed_seniorities
+            )
+        if payload.allowed_onsite_regions is not None:
+            override_updates["allowed_onsite_regions_raw"] = ",".join(
+                payload.allowed_onsite_regions
+            )
+        if payload.min_notify_score is not None:
+            override_updates["min_notify_score"] = payload.min_notify_score
+
+        run_settings = settings.model_copy(update=override_updates)
+        gemini_service = ResilientGeminiService(settings=run_settings)
+        effective_nodes = JobHunterNodes(
+            session_factory=db_manager.session_factory,
+            llm=gemini_service,
+            search_provider=build_search_provider(settings=run_settings),
+            rag_service=ProfileRAGService(embedder=gemini_service),
+            notifier=build_notifier(settings=run_settings),
+            settings=run_settings,
+        )
+
     hunt_run = HuntRun(
         status="queued",
         queries=cleaned_queries,
@@ -70,7 +148,7 @@ async def trigger_hunt(
         hunt_run.id,
         cleaned_queries,
         db_manager.session_factory,
-        nodes,
+        effective_nodes,
     )
 
     return HuntTriggerResponse(
@@ -99,17 +177,4 @@ async def get_hunt_status(
             detail=f"Hunt run '{run_id}' not found.",
         )
 
-    return HuntStatusResponse(
-        run_id=run_row.id,
-        status=cast(HuntRunStatus, run_row.status),
-        queries=run_row.queries,
-        collected_count=run_row.collected_count,
-        deduplicated_count=run_row.deduplicated_count,
-        filtered_count=run_row.filtered_count,
-        approved_count=run_row.approved_count,
-        notified_count=run_row.notified_count,
-        error_message=run_row.error_message,
-        created_at=run_row.created_at,
-        started_at=run_row.started_at,
-        completed_at=run_row.completed_at,
-    )
+    return _to_hunt_status_response(run_row)

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-signal: #ff7300;
+  --color-signal-hover: #ff851f;
+  --color-obsidian: #000000;
+  --color-sidebar: #090909;
+  --color-surface: #121212;
+  --color-surface-elevated: #191919;
+  --color-border-subtle: #242424;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a2a #090909;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #000000;
+  color: #f4f4f5;
+}
+
+.halftone-banner {
+  background-color: #080808;
+  background-image:
+    radial-gradient(circle at 82% 50%, rgba(255, 115, 0, 0.34) 0%, rgba(255, 115, 0, 0.08) 38%, transparent 70%),
+    radial-gradient(rgba(255, 115, 0, 0.28) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 7px 7px;
+  background-position: 0 0, 0 0;
+}
+
+.halftone-mask {
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 1) 100%);
+}

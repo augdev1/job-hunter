@@ -82,6 +82,98 @@ class HuntTriggerRequest(BaseModel):
         default=None,
         description="Optional list of search queries. Uses default configured queries if omitted.",
     )
+    disallowed_seniorities: list[SeniorityLevel] | None = Field(
+        default=None,
+        description="Optional per-run override for disallowed seniorities.",
+    )
+    allowed_onsite_regions: list[str] | None = Field(
+        default=None,
+        description="Optional per-run override for allowed onsite regions.",
+    )
+    min_notify_score: int | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Optional per-run minimum score threshold for approval/notification.",
+    )
+
+
+class HuntListResponse(BaseModel):
+    """Response model for GET /api/v1/hunts."""
+
+    items: list[HuntStatusResponse]
+    total: int = Field(..., ge=0)
+
+
+class ProfileDocumentSchema(BaseModel):
+    """Represents a Markdown profile document stored in data/profile_docs/."""
+
+    filename: str
+    content: str
+
+
+class ProfileConfigResponse(BaseModel):
+    """Response model for GET /api/v1/profile."""
+
+    documents: list[ProfileDocumentSchema]
+    indexed_chunks: int = Field(..., ge=0)
+    default_search_queries: list[str]
+    disallowed_seniorities: list[str]
+    allowed_onsite_regions: list[str]
+    min_notify_score: int = Field(..., ge=0, le=100)
+
+
+class ProfileUpdateRequest(BaseModel):
+    """Request payload for PUT /api/v1/profile."""
+
+    candidate_profile: str = Field(..., min_length=20)
+    projects_portfolio: str = Field(..., min_length=20)
+    reingest: bool = True
+
+
+class ProfileUpdateResponse(BaseModel):
+    """Response model for PUT /api/v1/profile."""
+
+    saved_files: list[str]
+    indexed_chunks: int = Field(..., ge=0)
+
+
+class SourceCountSchema(BaseModel):
+    """Count of discovered jobs grouped by source domain."""
+
+    domain: str
+    count: int = Field(..., ge=0)
+
+
+class BreakdownItemSchema(BaseModel):
+    """Generic label/count breakdown item."""
+
+    label: str
+    count: int = Field(..., ge=0)
+
+
+class ObservabilitySummaryResponse(BaseModel):
+    """Aggregated operational and AI evaluation telemetry for the Observability tab."""
+
+    total_runs: int = Field(..., ge=0)
+    completed_runs: int = Field(..., ge=0)
+    failed_runs: int = Field(..., ge=0)
+    running_runs: int = Field(..., ge=0)
+    total_jobs: int = Field(..., ge=0)
+    compatible_jobs: int = Field(..., ge=0)
+    approved_jobs: int = Field(..., ge=0)
+    avg_score: float = Field(..., ge=0.0, le=100.0)
+    avg_hunt_duration_seconds: float = Field(..., ge=0.0)
+    indexed_profile_chunks: int = Field(..., ge=0)
+    llm_model: str
+    embedding_model: str
+    search_provider: str
+    observability_provider: str
+    top_sources: list[SourceCountSchema]
+    seniority_breakdown: list[BreakdownItemSchema]
+    work_model_breakdown: list[BreakdownItemSchema]
+    status_breakdown: list[BreakdownItemSchema]
+    recent_runs: list[HuntStatusResponse]
 
 
 class HuntTriggerResponse(BaseModel):

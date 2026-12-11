@@ -35,6 +35,7 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 async def list_jobs(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    run_id: uuid.UUID | None = Query(default=None),
     min_score: int | None = Query(default=None, ge=0, le=100),
     seniority: SeniorityLevel | None = Query(default=None),
     work_model: WorkModel | None = Query(default=None),
@@ -45,6 +46,9 @@ async def list_jobs(
     stmt = select(JobPosting)
     count_stmt = select(func.count(JobPosting.id))
 
+    if run_id is not None:
+        stmt = stmt.where(JobPosting.run_id == run_id)
+        count_stmt = count_stmt.where(JobPosting.run_id == run_id)
     if min_score is not None:
         stmt = stmt.where(JobPosting.score >= min_score)
         count_stmt = count_stmt.where(JobPosting.score >= min_score)

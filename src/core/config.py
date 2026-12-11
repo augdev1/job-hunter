@@ -68,7 +68,7 @@ class Settings(BaseSettings):
         alias="DISALLOWED_SENIORITIES",
     )
     allowed_onsite_regions_raw: str = Field(
-        default="sao paulo,sp,campinas",
+        default="manaus,am,amazonas",
         alias="ALLOWED_ONSITE_REGIONS",
     )
     min_notify_score: int = Field(default=75, ge=0, le=100, alias="MIN_NOTIFY_SCORE")
