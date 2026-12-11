@@ -1,0 +1,44 @@
+name: Daily Job Hunt Schedule
+
+on:
+  schedule:
+    # Runs daily at 09:00 UTC (06:00 BRT)
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      queries:
+        description: "Optional comma-separated search queries override"
+        required: false
+        default: ""
+
+jobs:
+  trigger-daily-hunt:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Job Hunter Agent API
+        env:
+          API_BASE_URL: ${{ secrets.JOB_HUNTER_API_URL }}
+          CUSTOM_QUERIES: ${{ github.event.inputs.queries }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "JOB_HUNTER_API_URL secret is not configured."
+            exit 1
+          fi
+
+          if [ -n "$CUSTOM_QUERIES" ]; then
+            PAYLOAD=$(python3 -c 'import json, os; qs=[q.strip() for q in os.environ["CUSTOM_QUERIES"].split(",") if q.strip()]; print(json.dumps({"queries": qs}))')
+          else
+            PAYLOAD='{}'
+          fi
+
+          HTTP_STATUS=$(curl -s -o response.json -w "%{http_code}" \
+            -X POST "${API_BASE_URL%/}/api/v1/hunts/trigger" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+
+          cat response.json
+          if [ "$HTTP_STATUS" != "202" ]; then
+            echo "Failed to trigger daily hunt. HTTP status: $HTTP_STATUS"
+            exit 1
+          fi

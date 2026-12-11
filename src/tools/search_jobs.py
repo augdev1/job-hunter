@@ -1,0 +1,193 @@
+"""Decoupled job search providers (Tavily, SerpApi, Mock) and URL deduplication helpers."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from typing import Any, Protocol, runtime_checkable
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import httpx
+
+from src.core.config import Settings
+from src.schemas.state import RawJobPosting
+
+logger = logging.getLogger(__name__)
+
+_TRACKING_QUERY_PREFIXES = ("utm_", "ref", "fbclid", "gclid", "trk", "tracking")
+
+
+def normalize_url(url: str) -> str:
+    """Canonicalize a job URL by stripping fragments and tracking query parameters."""
+    stripped = url.strip()
+    parts = urlsplit(stripped)
+    scheme = parts.scheme.lower() or "https"
+    netloc = parts.netloc.lower()
+    path = parts.path.rstrip("/") or "/"
+    filtered_query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=False)
+        if not any(k.lower().startswith(prefix) for prefix in _TRACKING_QUERY_PREFIXES)
+    ]
+    filtered_query.sort()
+    query = urlencode(filtered_query)
+    return urlunsplit((scheme, netloc, path, query, ""))
+
+
+def compute_url_hash(url: str) -> str:
+    """Compute a deterministic SHA-256 hash of a normalized URL for deduplication."""
+    canonical = normalize_url(url)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@runtime_checkable
+class JobSearchProvider(Protocol):
+    """Protocol for decoupled job search API providers."""
+
+    async def search(
+        self, queries: list[str], max_results_per_query: int = 5
+    ) -> list[RawJobPosting]:
+        """Execute search queries and return raw job postings."""
+        ...
+
+
+class TavilyJobSearchProvider:
+    """Job search provider backed by Tavily Search API."""
+
+    _ENDPOINT = "https://api.tavily.com/search"
+
+    def __init__(self, api_key: str, timeout_seconds: float = 20.0) -> None:
+        self._api_key = api_key
+        self._timeout = timeout_seconds
+
+    async def search(
+        self,
+        queries: list[str],
+        max_results_per_query: int = 5,
+    ) -> list[RawJobPosting]:
+        if not self._api_key:
+            raise ValueError("TAVILY_API_KEY must be configured when SEARCH_PROVIDER=tavily.")
+
+        results: list[RawJobPosting] = []
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            for query in queries:
+                payload = {
+                    "api_key": self._api_key,
+                    "query": query,
+                    "search_depth": "advanced",
+                    "max_results": max_results_per_query,
+                    "include_raw_content": True,
+                }
+                response = await client.post(self._ENDPOINT, json=payload)
+                response.raise_for_status()
+                data: dict[str, Any] = response.json()
+                for item in data.get("results", []):
+                    url = str(item.get("url", "")).strip()
+                    content = str(item.get("raw_content") or item.get("content") or "").strip()
+                    if not url or not content:
+                        continue
+                    results.append(
+                        RawJobPosting(
+                            url=url,
+                            title_hint=str(item.get("title", "")).strip(),
+                            content=content,
+                            source="tavily",
+                        )
+                    )
+        logger.info(
+            "Tavily collected %d raw job postings across %d queries.", len(results), len(queries)
+        )
+        return results
+
+
+class SerpApiJobSearchProvider:
+    """Job search provider backed by SerpApi Google Jobs engine."""
+
+    _ENDPOINT = "https://serpapi.com/search.json"
+
+    def __init__(self, api_key: str, timeout_seconds: float = 20.0) -> None:
+        self._api_key = api_key
+        self._timeout = timeout_seconds
+
+    async def search(
+        self,
+        queries: list[str],
+        max_results_per_query: int = 5,
+    ) -> list[RawJobPosting]:
+        if not self._api_key:
+            raise ValueError("SERPAPI_API_KEY must be configured when SEARCH_PROVIDER=serpapi.")
+
+        results: list[RawJobPosting] = []
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            for query in queries:
+                params: dict[str, str | int] = {
+                    "engine": "google_jobs",
+                    "q": query,
+                    "hl": "pt",
+                    "gl": "br",
+                    "api_key": self._api_key,
+                }
+                response = await client.get(self._ENDPOINT, params=params)
+                response.raise_for_status()
+                data: dict[str, Any] = response.json()
+                jobs_list = data.get("jobs_results", [])[:max_results_per_query]
+                for item in jobs_list:
+                    apply_options = item.get("apply_options") or []
+                    url = ""
+                    if apply_options and isinstance(apply_options, list):
+                        url = str(apply_options[0].get("link", "")).strip()
+                    if not url:
+                        url = str(
+                            item.get("share_link")
+                            or item.get("related_links", [{}])[0].get("link", "")
+                        ).strip()
+                    description = str(item.get("description", "")).strip()
+                    if not url or not description:
+                        continue
+                    title = str(item.get("title", "")).strip()
+                    company = str(item.get("company_name", "")).strip()
+                    location = str(item.get("location", "")).strip() or None
+                    location_label = location or "Nao informada"
+                    combined_content = (
+                        f"Titulo: {title}\nEmpresa: {company}\n"
+                        f"Localizacao: {location_label}\n\n"
+                        f"{description}"
+                    )
+                    results.append(
+                        RawJobPosting(
+                            url=url,
+                            title_hint=title,
+                            company_hint=company,
+                            location_hint=location,
+                            content=combined_content,
+                            source="serpapi",
+                        )
+                    )
+        logger.info(
+            "SerpApi collected %d raw job postings across %d queries.", len(results), len(queries)
+        )
+        return results
+
+
+class MockJobSearchProvider:
+    """In-memory search provider for local development and tests."""
+
+    def __init__(self, postings: list[RawJobPosting] | None = None) -> None:
+        self._postings = postings or []
+
+    async def search(
+        self,
+        queries: list[str],
+        max_results_per_query: int = 5,
+    ) -> list[RawJobPosting]:
+        del queries, max_results_per_query
+        return list(self._postings)
+
+
+def build_search_provider(settings: Settings) -> JobSearchProvider:
+    """Instantiate configured JobSearchProvider implementation."""
+    if settings.search_provider == "tavily":
+        return TavilyJobSearchProvider(api_key=settings.tavily_api_key)
+    if settings.search_provider == "serpapi":
+        return SerpApiJobSearchProvider(api_key=settings.serpapi_api_key)
+    return MockJobSearchProvider()
