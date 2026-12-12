@@ -2,47 +2,68 @@
 
 /* ============================================================================
  * PALETA DE CORES DO FRONT-END (JOB HUNTER PRO)
- * Edite apenas os valores hexadecimais abaixo para mudar o tema inteiro.
- *
- * Sugestoes rapidas para --color-accent / --color-accent-hover:
- * - Laranja Signal (atual): #ff7300 / #ff851f  (RGB: 255, 115, 0)
- * - Verde Esmeralda:        #10b981 / #34d399  (RGB: 16, 185, 129)
- * - Azul Ciano:             #06b6d4 / #22d3ee  (RGB: 6, 182, 212)
- * - Roxo Violeta:           #8b5cf6 / #a78bfa  (RGB: 139, 92, 246)
- * - Vermelho Crimson:       #ef4444 / #f87171  (RGB: 239, 68, 68)
+ * Clique no quadrado colorido ao lado de cada cor abaixo para escolher a sua.
  * ============================================================================ */
 
-@theme {
+:root {
+  /* Destaque principal (barras ////, badge PRO, botao + Nova busca, brilho do banner) */
+  --theme-accent: #3b9225;
+  /* Destaque no hover dos botoes primarios */
+  --theme-accent-hover: #0c0e7a;
+
+  /* Fundos da interface */
+  --theme-obsidian: #000000;
+  --theme-topbar: #050505;
+  --theme-banner-bg: #080808;
+  --theme-sidebar: #090909;
+  --theme-surface: #0e0e0e;
+  --theme-surface-elevated: #141414;
+  --theme-border-subtle: #222222;
+
+  /* Textos */
+  --theme-text-primary: #f4f4f5;
+  --theme-text-secondary: #a1a1aa;
+  --theme-text-muted: #71717a;
+
+  /* Cores semanticas (status, badges e graficos) */
+  --theme-status-success: #10b981;
+  --theme-status-info: #0ea5e9;
+  --theme-status-warning: #f59e0b;
+  --theme-status-danger: #ef4444;
+
+  /* Barra de rolagem */
+  --scrollbar-thumb: #2a2a2a;
+  --scrollbar-track: #090909;
+
+  /* Paletas prontas (clique no quadrado para visualizar ou copiar) */
+  --preset-laranja: #7bb644;
+  --preset-esmeralda: #10b981;
+  --preset-ciano: #06b6d4;
+  --preset-violeta: #8b5cf6;
+  --preset-crimson: #ef4444;
+  --preset-dourado: #eab308;
+}
+
+@theme inline {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Cor principal de destaque (botoes, barra ativa, scores, badges, ponto do titulo) */
-  --color-accent: #ff7300;
-  /* Cor de destaque ao passar o mouse (hover) nos botoes primarios */
-  --color-accent-hover: #ff851f;
-
-  /* Fundo principal da aplicacao (area central) */
-  --color-obsidian: #000000;
-  /* Fundo da barra superior (topbar) */
-  --color-topbar: #050505;
-  /* Fundo da barra lateral esquerda (sidebar) */
-  --color-sidebar: #090909;
-  /* Fundo padrao de cards, paineis e formularios */
-  --color-surface: #0e0e0e;
-  /* Fundo de cards elevados, inputs e estado hover */
-  --color-surface-elevated: #141414;
-  /* Cor padrao das bordas sutis */
-  --color-border-subtle: #222222;
-}
-
-:root {
-  /* RGB da cor de destaque usado no efeito halftone/brilho do banner principal */
-  --accent-rgb: 255, 115, 0;
-  /* Cor do texto principal */
-  --text-primary: #f4f4f5;
-  /* Cor da barra de rolagem (thumb / track) */
-  --scrollbar-thumb: #2a2a2a;
-  --scrollbar-track: #090909;
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-obsidian: var(--theme-obsidian);
+  --color-topbar: var(--theme-topbar);
+  --color-banner-bg: var(--theme-banner-bg);
+  --color-sidebar: var(--theme-sidebar);
+  --color-surface: var(--theme-surface);
+  --color-surface-elevated: var(--theme-surface-elevated);
+  --color-border-subtle: var(--theme-border-subtle);
+  --color-text-primary: var(--theme-text-primary);
+  --color-text-secondary: var(--theme-text-secondary);
+  --color-text-muted: var(--theme-text-muted);
+  --color-status-success: var(--theme-status-success);
+  --color-status-info: var(--theme-status-info);
+  --color-status-warning: var(--theme-status-warning);
+  --color-status-danger: var(--theme-status-danger);
 }
 
 * {
@@ -52,21 +73,24 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-obsidian);
-  color: var(--text-primary);
+  background-color: var(--theme-obsidian);
+  color: var(--theme-text-primary);
 }
 
-/* Banner editorial do topo com efeito halftone/dot-matrix usando --accent-rgb */
+/* Banner editorial do topo (usa --theme-accent automaticamente via color-mix) */
 .halftone-banner {
-  background-color: #080808;
+  background-color: var(--theme-banner-bg);
   background-image:
     radial-gradient(
       circle at 82% 50%,
-      rgba(var(--accent-rgb), 0.34) 0%,
-      rgba(var(--accent-rgb), 0.08) 38%,
+      color-mix(in srgb, var(--theme-accent) 34%, transparent) 0%,
+      color-mix(in srgb, var(--theme-accent) 8%, transparent) 38%,
       transparent 70%
     ),
-    radial-gradient(rgba(var(--accent-rgb), 0.28) 1.25px, transparent 1.25px);
+    radial-gradient(
+      color-mix(in srgb, var(--theme-accent) 28%, transparent) 1.25px,
+      transparent 1.25px
+    );
   background-size: 100% 100%, 7px 7px;
   background-position: 0 0, 0 0;
 }
