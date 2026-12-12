@@ -34,7 +34,7 @@ interface JobRadarViewProps {
 
 function scoreColorClass(score: number): string {
   if (score >= 85) return "border-emerald-500/40 bg-emerald-500/15 text-emerald-400";
-  if (score >= 75) return "border-[#ff7300]/40 bg-[#ff7300]/15 text-[#ff7300]";
+  if (score >= 75) return "border-accent/40 bg-accent/15 text-accent";
   if (score >= 50) return "border-amber-500/40 bg-amber-500/10 text-amber-400";
   return "border-red-500/30 bg-red-500/10 text-red-400";
 }
@@ -66,12 +66,12 @@ export function JobRadarView({
   return (
     <div className="space-y-5">
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#202020] bg-[#0e0e0e] p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#202020] bg-surface p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={minScore ?? ""}
             onChange={(e) => onMinScoreChange(e.target.value ? Number(e.target.value) : null)}
-            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-[#ff7300]"
+            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-accent"
           >
             <option value="">Score: Todos</option>
             <option value="60">Score 60+</option>
@@ -82,7 +82,7 @@ export function JobRadarView({
           <select
             value={seniority}
             onChange={(e) => onSeniorityChange(e.target.value as SeniorityLevel | "")}
-            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-[#ff7300]"
+            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-accent"
           >
             <option value="">Senioridade: Todas</option>
             <option value="estagio">Estagio</option>
@@ -97,7 +97,7 @@ export function JobRadarView({
             value={workModel}
             disabled={regionalMatchOnly}
             onChange={(e) => onWorkModelChange(e.target.value as WorkModel | "")}
-            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-[#ff7300] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             <option value="">Modelo: Todos</option>
             <option value="remoto">Remoto</option>
@@ -111,7 +111,7 @@ export function JobRadarView({
             onClick={() => onRegionalMatchOnlyChange(!regionalMatchOnly)}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               regionalMatchOnly
-                ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                ? "border-accent bg-accent/15 text-accent"
                 : "border-[#262626] bg-[#141414] text-zinc-400 hover:text-zinc-200"
             }`}
           >
@@ -125,7 +125,7 @@ export function JobRadarView({
               value={targetRegion}
               onChange={(e) => onTargetRegionChange(e.target.value)}
               placeholder="Cidade (ex: manaus)"
-              className="w-32 rounded-lg border border-[#ff7300]/50 bg-[#0d0d0d] px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-[#ff7300]"
+              className="w-32 rounded-lg border border-accent/50 bg-[#0d0d0d] px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-accent"
             />
           )}
 
@@ -134,7 +134,7 @@ export function JobRadarView({
             onClick={() => onOnlyCompatibleChange(!onlyCompatible)}
             className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               onlyCompatible
-                ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                ? "border-accent bg-accent/15 text-accent"
                 : "border-[#262626] bg-[#141414] text-zinc-400 hover:text-zinc-200"
             }`}
           >
@@ -181,20 +181,20 @@ export function JobRadarView({
             <article
               key={job.id}
               onClick={() => onSelectJob(job.id)}
-              className="group flex cursor-pointer flex-col justify-between rounded-xl border border-[#202020] bg-[#101010] p-4 transition hover:border-[#ff7300]/50 hover:bg-[#141414]"
+              className="group flex cursor-pointer flex-col justify-between rounded-xl border border-[#202020] bg-[#101010] p-4 transition hover:border-accent/50 hover:bg-[#141414]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="mb-1.5 flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded border border-[#262626] bg-[#171717] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
-                      <Globe className="h-3 w-3 text-[#ff7300]" />
+                      <Globe className="h-3 w-3 text-accent" />
                       {extractDomain(job.url)}
                     </span>
                     <span className="rounded border border-[#262626] bg-[#171717] px-2 py-0.5 font-mono text-[10px] text-zinc-300 uppercase">
                       {job.application_status}
                     </span>
                   </div>
-                  <h3 className="truncate text-base font-semibold text-white group-hover:text-[#ff7300]">
+                  <h3 className="truncate text-base font-semibold text-white group-hover:text-accent">
                     {job.title}
                   </h3>
                   <p className="mt-0.5 text-xs font-medium text-zinc-400">{job.company}</p>
@@ -234,7 +234,7 @@ export function JobRadarView({
                     onClick={() => onStatusChange(job.id, "saved")}
                     className={`cursor-pointer rounded-md p-1.5 transition ${
                       job.application_status === "saved"
-                        ? "bg-[#ff7300]/20 text-[#ff7300]"
+                        ? "bg-accent/20 text-accent"
                         : "text-zinc-500 hover:bg-[#1e1e1e] hover:text-zinc-200"
                     }`}
                   >
@@ -265,7 +265,7 @@ export function JobRadarView({
                     target="_blank"
                     rel="noreferrer"
                     title="Abrir link externo"
-                    className="rounded-md p-1.5 text-zinc-500 transition hover:bg-[#1e1e1e] hover:text-[#ff7300]"
+                    className="rounded-md p-1.5 text-zinc-500 transition hover:bg-[#1e1e1e] hover:text-accent"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>

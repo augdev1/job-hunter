@@ -224,7 +224,7 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Topbar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#1c1c1c] bg-[#050505] px-6">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#1c1c1c] bg-topbar px-6">
           <div className="flex items-center gap-3">
             <span className="text-sm font-semibold text-white">Job Hunter Pro</span>
             <span className="hidden rounded border border-[#242424] bg-[#121212] px-2 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline-block">
@@ -237,9 +237,9 @@ export function App() {
             onClick={() => {
               void queryClient.invalidateQueries();
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#242424] bg-[#101010] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-[#ff7300]/60 hover:text-white"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#242424] bg-[#101010] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-accent/60 hover:text-white"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isJobsFetching ? "animate-spin text-[#ff7300]" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isJobsFetching ? "animate-spin text-accent" : ""}`} />
             Atualizar
           </button>
         </header>

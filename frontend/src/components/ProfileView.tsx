@@ -51,16 +51,16 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
   return (
     <div className="space-y-6">
       {/* Shared Tool Presets for Brother & IT Friends */}
-      <div className="rounded-2xl border border-[#222222] bg-[#0e0e0e] p-5">
+      <div className="rounded-2xl border border-[#222222] bg-surface p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#ff7300]" />
+            <Users className="h-4 w-4 text-accent" />
             <h2 className="text-base font-bold text-white">
               Presets por Area de TI (Compartilhavel)
             </h2>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#282828] bg-[#141414] px-3 py-1 font-mono text-xs text-zinc-300">
-            <Database className="h-3.5 w-3.5 text-[#ff7300]" />
+            <Database className="h-3.5 w-3.5 text-accent" />
             {profile?.indexed_chunks ?? 0} chunks no pgvector
           </span>
         </div>
@@ -81,7 +81,7 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
                 setPortfolioText(preset.portfolioTemplate);
                 setSavedBanner(null);
               }}
-              className="cursor-pointer rounded-xl border border-[#242424] bg-[#131313] p-3 text-left transition hover:border-[#ff7300]"
+              className="cursor-pointer rounded-xl border border-[#242424] bg-[#131313] p-3 text-left transition hover:border-accent"
             >
               <p className="text-xs font-semibold text-white">{preset.label}</p>
               <p className="mt-1 line-clamp-2 text-[11px] text-zinc-500">{preset.subtitle}</p>
@@ -99,7 +99,7 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
               type="text"
               value={userName}
               onChange={(e) => onUserNameChange(e.target.value)}
-              className="w-full rounded-lg border border-[#262626] bg-[#090909] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#ff7300]"
+              className="w-full rounded-lg border border-[#262626] bg-sidebar px-3 py-2 text-xs text-zinc-100 outline-none focus:border-accent"
             />
           </label>
           <div className="font-mono text-[11px] text-zinc-500">
@@ -113,9 +113,9 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
 
       {/* Markdown Editors */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#222222] bg-[#0e0e0e] p-5">
+        <div className="rounded-2xl border border-[#222222] bg-surface p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold text-[#ff7300]">
+            <span className="font-mono text-xs font-semibold text-accent">
               01 / candidate_profile.md
             </span>
             <span className="font-mono text-[10px] text-zinc-500">
@@ -126,13 +126,13 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
             rows={18}
             value={candidateText}
             onChange={(e) => setCandidateText(e.target.value)}
-            className="w-full rounded-xl border border-[#242424] bg-[#070707] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 outline-none focus:border-[#ff7300]"
+            className="w-full rounded-xl border border-[#242424] bg-[#070707] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 outline-none focus:border-accent"
           />
         </div>
 
-        <div className="rounded-2xl border border-[#222222] bg-[#0e0e0e] p-5">
+        <div className="rounded-2xl border border-[#222222] bg-surface p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold text-[#ff7300]">
+            <span className="font-mono text-xs font-semibold text-accent">
               02 / projects_portfolio.md
             </span>
             <span className="font-mono text-[10px] text-zinc-500">
@@ -143,7 +143,7 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
             rows={18}
             value={portfolioText}
             onChange={(e) => setPortfolioText(e.target.value)}
-            className="w-full rounded-xl border border-[#242424] bg-[#070707] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 outline-none focus:border-[#ff7300]"
+            className="w-full rounded-xl border border-[#242424] bg-[#070707] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 outline-none focus:border-accent"
           />
         </div>
       </div>
@@ -173,7 +173,7 @@ export function ProfileView({ userName, onUserNameChange }: ProfileViewProps) {
           type="button"
           disabled={saveMutation.isPending}
           onClick={() => saveMutation.mutate()}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#ff7300] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#ff851f] disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-hover disabled:opacity-50"
         >
           {saveMutation.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

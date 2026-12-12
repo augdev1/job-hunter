@@ -159,11 +159,11 @@ export function LiveHuntView({
       {/* Launcher Card */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#222222] bg-[#0e0e0e] p-5 md:p-6"
+        className="rounded-2xl border border-[#222222] bg-surface p-5 md:p-6"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-mono text-[11px] font-semibold tracking-widest text-[#ff7300] uppercase">
+            <p className="font-mono text-[11px] font-semibold tracking-widest text-accent uppercase">
               Disparo Personalizado
             </p>
             <h2 className="mt-0.5 text-lg font-bold text-white">
@@ -174,9 +174,9 @@ export function LiveHuntView({
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#282828] bg-[#141414] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-[#ff7300]/60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#282828] bg-[#141414] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-accent/60"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#ff7300]" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
             Regras do Gatekeeper
           </button>
         </div>
@@ -195,7 +195,7 @@ export function LiveHuntView({
                   setQueriesText(preset.queries.join("\n"));
                   setDisallowed(preset.disallowedSeniorities);
                 }}
-                className="cursor-pointer rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-[#ff7300] hover:text-white"
+                className="cursor-pointer rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-accent hover:text-white"
               >
                 {preset.label}
               </button>
@@ -218,7 +218,7 @@ export function LiveHuntView({
                   onClick={() => handleToggleSource(opt.id)}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                     active
-                      ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                      ? "border-accent bg-accent/15 text-accent"
                       : "border-[#262626] bg-[#141414] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
                   }`}
                 >
@@ -240,13 +240,13 @@ export function LiveHuntView({
             value={queriesText}
             onChange={(e) => setQueriesText(e.target.value)}
             placeholder="vaga ai engineer junior remoto"
-            className="w-full rounded-xl border border-[#262626] bg-[#080808] p-3 font-mono text-xs text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-[#ff7300]"
+            className="w-full rounded-xl border border-[#262626] bg-[#080808] p-3 font-mono text-xs text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-accent"
           />
         </label>
 
         {/* Advanced Gatekeeper overrides */}
         {showAdvanced && (
-          <div className="mt-4 grid gap-4 rounded-xl border border-[#202020] bg-[#090909] p-4 md:grid-cols-3">
+          <div className="mt-4 grid gap-4 rounded-xl border border-[#202020] bg-sidebar p-4 md:grid-cols-3">
             <div>
               <p className="mb-2 font-mono text-[11px] text-zinc-400 uppercase">
                 Descartar senioridades
@@ -281,7 +281,7 @@ export function LiveHuntView({
                   type="text"
                   value={regionsText}
                   onChange={(e) => setRegionsText(e.target.value)}
-                  className="w-full rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 font-mono text-xs text-zinc-200 outline-none focus:border-[#ff7300]"
+                  className="w-full rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 font-mono text-xs text-zinc-200 outline-none focus:border-accent"
                 />
               </label>
             </div>
@@ -289,7 +289,7 @@ export function LiveHuntView({
             <div>
               <label className="block">
                 <span className="mb-2 block font-mono text-[11px] text-zinc-400 uppercase">
-                  Score minimo de aprovacao: <strong className="text-[#ff7300]">{minScore}</strong>
+                  Score minimo de aprovacao: <strong className="text-accent">{minScore}</strong>
                 </span>
                 <input
                   type="range"
@@ -297,7 +297,7 @@ export function LiveHuntView({
                   max={95}
                   value={minScore}
                   onChange={(e) => setMinScore(Number(e.target.value))}
-                  className="w-full accent-[#ff7300]"
+                  className="w-full accent-accent"
                 />
               </label>
             </div>
@@ -318,7 +318,7 @@ export function LiveHuntView({
           <button
             type="submit"
             disabled={triggerMutation.isPending}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#ff7300] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#ff851f] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-hover disabled:opacity-50"
           >
             {triggerMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -337,13 +337,13 @@ export function LiveHuntView({
             key={step.num}
             className={`rounded-xl border p-3.5 transition ${
               isRunning
-                ? "border-[#ff7300]/40 bg-[#140e09]"
+                ? "border-accent/40 bg-[#140e09]"
                 : "border-[#1f1f1f] bg-[#0c0c0c]"
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-[#ff7300]">{step.num}</span>
-              {isRunning && <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#ff7300]" />}
+              <span className="font-mono text-xs font-bold text-accent">{step.num}</span>
+              {isRunning && <span className="h-1.5 w-1.5 animate-ping rounded-full bg-accent" />}
             </div>
             <p className="mt-1 text-sm font-semibold text-white">{step.name}</p>
             <p className="mt-0.5 text-[11px] text-zinc-500">{step.desc}</p>
@@ -358,7 +358,7 @@ export function LiveHuntView({
             <div>
               <div className="flex items-center gap-2">
                 {isRunning ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#ff7300]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
                 ) : huntStatus.status === "completed" ? (
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 ) : (
@@ -366,7 +366,7 @@ export function LiveHuntView({
                 )}
                 <h3 className="text-base font-bold text-white">
                   Execucao{" "}
-                  <span className="font-mono text-sm text-[#ff7300]">
+                  <span className="font-mono text-sm text-accent">
                     {huntStatus.run_id.slice(0, 8)}
                   </span>
                 </h3>
@@ -393,9 +393,9 @@ export function LiveHuntView({
                 <span className="text-zinc-500">Filtradas: </span>
                 <strong className="text-amber-400">{huntStatus.filtered_count}</strong>
               </div>
-              <div className="rounded-lg border border-[#ff7300]/30 bg-[#ff7300]/10 px-3 py-1.5">
-                <span className="text-[#ff7300]/80">Aprovadas: </span>
-                <strong className="text-[#ff7300]">{huntStatus.approved_count}</strong>
+              <div className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-1.5">
+                <span className="text-accent/80">Aprovadas: </span>
+                <strong className="text-accent">{huntStatus.approved_count}</strong>
               </div>
             </div>
           </div>
@@ -422,7 +422,7 @@ export function LiveHuntView({
                 {discoveredDomains.map((domain) => (
                   <span
                     key={domain}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#ff7300]/30 bg-[#ff7300]/10 px-3 py-1 font-mono text-xs text-[#ff7300]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-xs text-accent"
                   >
                     <Globe className="h-3.5 w-3.5" />
                     {domain}
@@ -438,11 +438,11 @@ export function LiveHuntView({
                   <div
                     key={job.id}
                     onClick={() => onSelectJob(job.id)}
-                    className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1f1f1f] bg-[#121212] px-4 py-3 transition hover:border-[#ff7300]/50"
+                    className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1f1f1f] bg-[#121212] px-4 py-3 transition hover:border-accent/50"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#ff7300]">
+                        <span className="font-mono text-xs font-bold text-accent">
                           {job.score} pts
                         </span>
                         <span className="truncate text-sm font-semibold text-white">
@@ -452,7 +452,7 @@ export function LiveHuntView({
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                         <span>{job.company}</span>
                         <span>|</span>
-                        <span className="font-mono text-[#ff7300]/90">
+                        <span className="font-mono text-accent/90">
                           {extractDomain(job.url)}
                         </span>
                         <span>|</span>
@@ -475,7 +475,7 @@ export function LiveHuntView({
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded-md border border-[#2a2a2a] p-1.5 text-zinc-400 hover:border-[#ff7300] hover:text-[#ff7300]"
+                        className="rounded-md border border-[#2a2a2a] p-1.5 text-zinc-400 hover:border-accent hover:text-accent"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>

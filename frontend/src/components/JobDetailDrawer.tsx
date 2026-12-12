@@ -131,7 +131,7 @@ export function JobDetailDrawer({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#1f1f1f] px-6 py-5">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] tracking-widest text-[#ff7300] uppercase">
+            <p className="font-mono text-[11px] tracking-widest text-accent uppercase">
               Analise RAG + Gemini
             </p>
             <h2 className="mt-1 truncate text-xl font-bold text-white">
@@ -141,7 +141,7 @@ export function JobDetailDrawer({
               <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
                 <span className="font-medium text-zinc-200">{job.company}</span>
                 <span className="flex items-center gap-1">
-                  <Globe className="h-3.5 w-3.5 text-[#ff7300]" />
+                  <Globe className="h-3.5 w-3.5 text-accent" />
                   {extractDomain(job.url)}
                 </span>
                 {job.location && (
@@ -183,8 +183,8 @@ export function JobDetailDrawer({
               {/* Score & Quick Actions */}
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#222222] bg-[#121212] p-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 flex-col items-center justify-center rounded-xl border border-[#ff7300]/40 bg-[#ff7300]/10">
-                    <span className="font-mono text-xl font-bold text-[#ff7300]">
+                  <div className="flex h-14 w-14 flex-col items-center justify-center rounded-xl border border-accent/40 bg-accent/10">
+                    <span className="font-mono text-xl font-bold text-accent">
                       {job.match_result.score}
                     </span>
                     <span className="font-mono text-[9px] text-zinc-400">/100</span>
@@ -217,7 +217,7 @@ export function JobDetailDrawer({
                   href={job.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#ff7300] px-4 py-2 text-xs font-semibold text-black transition hover:bg-[#ff851f]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-black transition hover:bg-accent-hover"
                 >
                   Abrir vaga original
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -239,7 +239,7 @@ export function JobDetailDrawer({
                         onClick={() => onStatusChange(job.id, opt.value)}
                         className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition ${
                           active
-                            ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                            ? "border-accent bg-accent/15 text-accent"
                             : "border-[#242424] bg-[#111111] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
                         }`}
                       >
@@ -253,7 +253,7 @@ export function JobDetailDrawer({
               {/* 01 Reasoning */}
               <div className="rounded-xl border border-[#222222] bg-[#111111] p-4">
                 <div className="mb-2 flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#ff7300]">01</span>
+                  <span className="font-mono text-xs font-bold text-accent">01</span>
                   <h3 className="text-sm font-semibold text-white">Raciocinio da Avaliacao</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-zinc-300">
@@ -265,7 +265,7 @@ export function JobDetailDrawer({
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-[#222222] bg-[#111111] p-4">
                   <div className="mb-3 flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#ff7300]">02</span>
+                    <span className="font-mono text-xs font-bold text-accent">02</span>
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                     <h3 className="text-sm font-semibold text-white">Skills Alinhadas</h3>
                   </div>
@@ -311,8 +311,8 @@ export function JobDetailDrawer({
               <div className="rounded-xl border border-[#222222] bg-[#111111] p-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#ff7300]">03</span>
-                    <Sparkles className="h-4 w-4 text-[#ff7300]" />
+                    <span className="font-mono text-xs font-bold text-accent">03</span>
+                    <Sparkles className="h-4 w-4 text-accent" />
                     <h3 className="text-sm font-semibold text-white">
                       Destaques para seu Curriculo
                     </h3>
@@ -321,7 +321,7 @@ export function JobDetailDrawer({
                     <button
                       type="button"
                       onClick={handleCopyHighlights}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#2a2a2a] bg-[#181818] px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-[#ff7300]/60 hover:text-white"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#2a2a2a] bg-[#181818] px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-accent/60 hover:text-white"
                     >
                       {copied ? (
                         <>
@@ -343,7 +343,7 @@ export function JobDetailDrawer({
                   <ul className="space-y-2 text-sm text-zinc-300">
                     {job.resume_highlights.map((item, idx) => (
                       <li key={idx} className="flex gap-2">
-                        <span className="font-mono text-xs text-[#ff7300]">-</span>
+                        <span className="font-mono text-xs text-accent">-</span>
                         <span>{item}</span>
                       </li>
                     ))}
@@ -353,7 +353,7 @@ export function JobDetailDrawer({
 
               {/* Required & Eliminatory */}
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-[#1f1f1f] bg-[#0e0e0e] p-4">
+                <div className="rounded-xl border border-[#1f1f1f] bg-surface p-4">
                   <h4 className="mb-2 font-mono text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
                     Skills Requeridas na Vaga
                   </h4>
@@ -373,7 +373,7 @@ export function JobDetailDrawer({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#1f1f1f] bg-[#0e0e0e] p-4">
+                <div className="rounded-xl border border-[#1f1f1f] bg-surface p-4">
                   <h4 className="mb-2 font-mono text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
                     Requisitos Eliminatorios
                   </h4>
@@ -390,11 +390,11 @@ export function JobDetailDrawer({
               </div>
 
               {/* 04 Dedicated ATS Resume Agent Section */}
-              <div className="rounded-xl border border-[#ff7300]/30 bg-[#120e0a] p-4">
+              <div className="rounded-xl border border-accent/30 bg-[#120e0a] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#ff7300]">04</span>
-                    <FileText className="h-4 w-4 text-[#ff7300]" />
+                    <span className="font-mono text-xs font-bold text-accent">04</span>
+                    <FileText className="h-4 w-4 text-accent" />
                     <h3 className="text-sm font-semibold text-white">
                       Resume Agent — Curriculo ATS sob Medida
                     </h3>
@@ -404,7 +404,7 @@ export function JobDetailDrawer({
                     <select
                       value={resumeLang}
                       onChange={(e) => setResumeLang(e.target.value as "pt-BR" | "en-US")}
-                      className="rounded-md border border-[#2c2c2c] bg-[#161616] px-2 py-1 font-mono text-[11px] text-zinc-200 outline-none focus:border-[#ff7300]"
+                      className="rounded-md border border-[#2c2c2c] bg-[#161616] px-2 py-1 font-mono text-[11px] text-zinc-200 outline-none focus:border-accent"
                     >
                       <option value="pt-BR">pt-BR</option>
                       <option value="en-US">en-US</option>
@@ -413,7 +413,7 @@ export function JobDetailDrawer({
                       type="button"
                       disabled={resumeMutation.isPending}
                       onClick={() => resumeMutation.mutate(Boolean(activeResume))}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ff7300] px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#ff851f] disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-hover disabled:opacity-50"
                     >
                       {resumeMutation.isPending ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -467,7 +467,7 @@ export function JobDetailDrawer({
                             setCopiedMd(true);
                             setTimeout(() => setCopiedMd(false), 2000);
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#2e2e2e] bg-[#171717] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-[#ff7300]"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#2e2e2e] bg-[#171717] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-accent"
                         >
                           {copiedMd ? (
                             <Check className="h-3 w-3 text-emerald-400" />
@@ -479,7 +479,7 @@ export function JobDetailDrawer({
                         <button
                           type="button"
                           onClick={() => openPrintableResume(activeResume, job.title)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#ff7300]/50 bg-[#ff7300]/15 px-2.5 py-1 text-[11px] font-medium text-[#ff7300] hover:bg-[#ff7300]/25"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent/50 bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/25"
                         >
                           <Printer className="h-3 w-3" />
                           Exportar PDF (A4)
@@ -507,7 +507,7 @@ export function JobDetailDrawer({
                         {activeResume.ats_keywords.map((kw) => (
                           <span
                             key={kw}
-                            className="rounded border border-[#ff7300]/30 bg-[#ff7300]/10 px-2 py-0.5 font-mono text-[11px] text-[#ff7300]"
+                            className="rounded border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[11px] text-accent"
                           >
                             {kw}
                           </span>

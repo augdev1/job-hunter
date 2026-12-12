@@ -24,7 +24,7 @@ export function HeroBanner({
           <div className="mb-2 flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${
-                isOnline ? "bg-[#ff7300] shadow-[0_0_8px_#ff7300]" : "bg-red-500"
+                isOnline ? "bg-accent shadow-[0_0_8px_var(--color-accent)]" : "bg-red-500"
               }`}
             />
             <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-zinc-300 uppercase">
@@ -33,7 +33,7 @@ export function HeroBanner({
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
             {title}
-            <span className="text-[#ff7300]">.</span>
+            <span className="text-accent">.</span>
           </h1>
           <p className="mt-2 text-sm text-zinc-400">{subtitle}</p>
         </div>
