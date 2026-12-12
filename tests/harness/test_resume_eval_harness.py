@@ -64,7 +64,8 @@ async def test_resume_agent_eval_harness_against_real_gemini() -> None:
         "Skills Requeridas: Python, FastAPI, LangGraph, RAG, pgvector, Docker, AWS\n"
         "Skills Ja Alinhadas: Python, FastAPI, LangGraph, RAG, pgvector, Docker, AWS\n"
         "Gaps (NAO reivindicar como experiencia): Kubernetes, Terraform\n"
-        "Destaques Sugeridos: Destacar langchain-copy_chat, FinDocs AI e Job Hunter Agent.\n\n"
+        "Destaques Sugeridos: Destacar langchain-copy_chat, artefact_ai_fullstack e "
+        "business_intelligence_data com seus links GitHub.\n\n"
         "Gere o TailoredResume completo otimizado para ATS sem inventar nenhuma informacao."
     )
 

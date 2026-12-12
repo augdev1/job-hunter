@@ -44,7 +44,15 @@ function openPrintableResume(resume: TailoredResumeResponse) {
   const formatInline = (text: string) =>
     text
       .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`([^`]+)`/g, "<code>$1</code>");
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(
+        /(https?:\/\/[^\s<)]+|(?:github\.com|linkedin\.com)\/[^\s<),]+)/g,
+        (match) => {
+          const href = match.startsWith("http") ? match : `https://${match}`;
+          const label = match.replace(/^https?:\/\//, "");
+          return `<a href="${href}" target="_blank" rel="noreferrer">${label}</a>`;
+        }
+      );
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
@@ -146,6 +154,12 @@ function openPrintableResume(resume: TailoredResumeResponse) {
       background: #f3f4f6;
       padding: 0 3px;
       border-radius: 2px;
+    }
+    a {
+      color: #111827;
+      text-decoration: underline;
+      text-decoration-color: #9ca3af;
+      font-weight: 500;
     }
     @media print {
       body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

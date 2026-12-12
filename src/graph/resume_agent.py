@@ -38,8 +38,10 @@ RESUME_WRITER_SYSTEM_PROMPT = (
     "compacto para caber INTEGRALMENTE em 1 unica pagina A4 (aprox. 2200 a 3200 caracteres), "
     "com secoes padronizadas: '## Resumo Profissional' (3-4 linhas), '## Competencias Tecnicas' "
     "(agrupadas por categoria em linhas compactas), '## Projetos Principais' (3 a 4 projetos reais "
-    "do portfolio voltados para a vaga, cada um com stack e 2-3 bullets de arquitetura e impacto) "
-    "e '## Idiomas'. PROIBIDO usar emojis, tabelas HTML/Markdown ou imagens.\n"
+    "do portfolio voltados para a vaga, SEMPRE incluindo o link do repositorio GitHub no proprio "
+    "titulo do projeto, ex: '### Nome do Projeto — github.com/augdev1/repo', seguido de Stack e "
+    "2-3 bullets de arquitetura e impacto) e '## Idiomas'. PROIBIDO usar emojis, tabelas ou "
+    "imagens.\n"
     "5. COVER NOTE DIRETA: Escreva uma mensagem curta de candidatura (3 a 4 frases) conectando "
     "os projetos reais do candidato aos requisitos principais da empresa."
 )
