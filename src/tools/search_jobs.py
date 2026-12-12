@@ -160,7 +160,15 @@ class SerpApiJobSearchProvider:
                     "api_key": self._api_key,
                 }
                 response = await client.get(self._ENDPOINT, params=params)
-                response.raise_for_status()
+                if response.status_code >= 400:
+                    detail = ""
+                    try:
+                        detail = str(response.json().get("error", ""))
+                    except Exception:
+                        detail = response.reason_phrase
+                    raise RuntimeError(
+                        f"SerpApi HTTP {response.status_code}: {detail or response.reason_phrase}"
+                    )
                 data: dict[str, Any] = response.json()
                 jobs_list = data.get("jobs_results", [])[:max_results_per_query]
                 for item in jobs_list:
@@ -217,10 +225,62 @@ class MockJobSearchProvider:
         return list(self._postings)
 
 
+class FallbackJobSearchProvider:
+    """Wraps a primary search provider and falls back to a secondary provider on failure."""
+
+    def __init__(self, primary: JobSearchProvider, fallback: JobSearchProvider) -> None:
+        self._primary = primary
+        self._fallback = fallback
+
+    async def search(
+        self,
+        queries: list[str],
+        max_results_per_query: int = 5,
+        include_domains: list[str] | None = None,
+    ) -> list[RawJobPosting]:
+        try:
+            return await self._primary.search(
+                queries,
+                max_results_per_query=max_results_per_query,
+                include_domains=include_domains,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Primary search provider failed (%s); falling back to secondary provider.",
+                exc,
+            )
+            return await self._fallback.search(
+                queries,
+                max_results_per_query=max_results_per_query,
+                include_domains=include_domains,
+            )
+
+
 def build_search_provider(settings: Settings) -> JobSearchProvider:
-    """Instantiate configured JobSearchProvider implementation."""
-    if settings.search_provider == "tavily":
-        return TavilyJobSearchProvider(api_key=settings.tavily_api_key)
+    """Instantiate configured JobSearchProvider with automatic fallback when available."""
+    has_tavily = bool(
+        settings.tavily_api_key.strip() and settings.tavily_api_key != "your-tavily-api-key-here"
+    )
+    has_serpapi = bool(
+        settings.serpapi_api_key.strip() and settings.serpapi_api_key != "your-serpapi-api-key-here"
+    )
+
     if settings.search_provider == "serpapi":
-        return SerpApiJobSearchProvider(api_key=settings.serpapi_api_key)
+        primary = SerpApiJobSearchProvider(api_key=settings.serpapi_api_key)
+        if has_tavily:
+            return FallbackJobSearchProvider(
+                primary=primary,
+                fallback=TavilyJobSearchProvider(api_key=settings.tavily_api_key),
+            )
+        return primary
+
+    if settings.search_provider == "tavily":
+        primary_tavily = TavilyJobSearchProvider(api_key=settings.tavily_api_key)
+        if has_serpapi:
+            return FallbackJobSearchProvider(
+                primary=primary_tavily,
+                fallback=SerpApiJobSearchProvider(api_key=settings.serpapi_api_key),
+            )
+        return primary_tavily
+
     return MockJobSearchProvider()
