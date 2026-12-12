@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from collections.abc import Sequence
 from typing import Any, Protocol, runtime_checkable
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -139,50 +140,73 @@ class SerpApiJobSearchProvider:
         self._api_key = api_key
         self._timeout = timeout_seconds
 
+    @staticmethod
+    def _clean_google_jobs_query(query: str) -> str:
+        """Strip web-only filler words like 'vaga'/'vagas' that reduce Google Jobs matches."""
+        cleaned = re.sub(r"\bvagas?\b", "", query, flags=re.IGNORECASE)
+        return " ".join(cleaned.split())
+
+    async def _fetch_google_jobs(
+        self,
+        client: httpx.AsyncClient,
+        query: str,
+        max_results: int,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, str | int] = {
+            "engine": "google_jobs",
+            "q": query,
+            "hl": "pt",
+            "gl": "br",
+            "api_key": self._api_key,
+        }
+        response = await client.get(self._ENDPOINT, params=params)
+        if response.status_code >= 400:
+            detail = ""
+            try:
+                detail = str(response.json().get("error", ""))
+            except Exception:
+                detail = response.reason_phrase
+            raise RuntimeError(
+                f"SerpApi HTTP {response.status_code}: {detail or response.reason_phrase}"
+            )
+        data: dict[str, Any] = response.json()
+        raw_list = data.get("jobs_results", [])
+        if not isinstance(raw_list, list):
+            return []
+        return [item for item in raw_list[:max_results] if isinstance(item, dict)]
+
     async def search(
         self,
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
-        del include_domains
         if not self._api_key:
             raise ValueError("SERPAPI_API_KEY must be configured when SEARCH_PROVIDER=serpapi.")
 
         results: list[RawJobPosting] = []
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             for query in queries:
-                params: dict[str, str | int] = {
-                    "engine": "google_jobs",
-                    "q": query,
-                    "hl": "pt",
-                    "gl": "br",
-                    "api_key": self._api_key,
-                }
-                response = await client.get(self._ENDPOINT, params=params)
-                if response.status_code >= 400:
-                    detail = ""
-                    try:
-                        detail = str(response.json().get("error", ""))
-                    except Exception:
-                        detail = response.reason_phrase
-                    raise RuntimeError(
-                        f"SerpApi HTTP {response.status_code}: {detail or response.reason_phrase}"
+                cleaned_q = self._clean_google_jobs_query(query) or query
+                jobs_list = await self._fetch_google_jobs(client, cleaned_q, max_results_per_query)
+                if not jobs_list and len(cleaned_q.split()) > 4:
+                    short_q = " ".join(cleaned_q.split()[:4])
+                    jobs_list = await self._fetch_google_jobs(
+                        client, short_q, max_results_per_query
                     )
-                data: dict[str, Any] = response.json()
-                jobs_list = data.get("jobs_results", [])[:max_results_per_query]
+
                 for item in jobs_list:
                     apply_options = item.get("apply_options") or []
                     url = ""
                     if apply_options and isinstance(apply_options, list):
                         url = str(apply_options[0].get("link", "")).strip()
                     if not url:
-                        url = str(
-                            item.get("share_link")
-                            or item.get("related_links", [{}])[0].get("link", "")
-                        ).strip()
+                        related = item.get("related_links") or [{}]
+                        url = str(item.get("share_link") or related[0].get("link", "")).strip()
                     description = str(item.get("description", "")).strip()
                     if not url or not description:
+                        continue
+                    if include_domains and not any(dom in url.lower() for dom in include_domains):
                         continue
                     title = str(item.get("title", "")).strip()
                     company = str(item.get("company_name", "")).strip()
@@ -239,21 +263,26 @@ class FallbackJobSearchProvider:
         include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
         try:
-            return await self._primary.search(
+            results = await self._primary.search(
                 queries,
                 max_results_per_query=max_results_per_query,
                 include_domains=include_domains,
+            )
+            if results:
+                return results
+            logger.info(
+                "Primary search provider returned 0 results; falling back to secondary provider."
             )
         except Exception as exc:
             logger.warning(
                 "Primary search provider failed (%s); falling back to secondary provider.",
                 exc,
             )
-            return await self._fallback.search(
-                queries,
-                max_results_per_query=max_results_per_query,
-                include_domains=include_domains,
-            )
+        return await self._fallback.search(
+            queries,
+            max_results_per_query=max_results_per_query,
+            include_domains=include_domains,
+        )
 
 
 def build_search_provider(settings: Settings) -> JobSearchProvider:

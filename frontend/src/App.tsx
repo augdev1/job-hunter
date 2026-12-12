@@ -137,6 +137,43 @@ export function App() {
     },
   });
 
+  const deleteJobMutation = useMutation({
+    mutationFn: (jobId: string) => api.deleteJob(jobId),
+    onSuccess: (_data, jobId) => {
+      if (selectedJobId === jobId) setSelectedJobId(null);
+      void queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      void queryClient.invalidateQueries({ queryKey: ["observability"] });
+    },
+  });
+
+  const deleteAllJobsMutation = useMutation({
+    mutationFn: () => api.deleteAllJobs(),
+    onSuccess: () => {
+      setSelectedJobId(null);
+      setOffset(0);
+      void queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      void queryClient.invalidateQueries({ queryKey: ["observability"] });
+    },
+  });
+
+  const deleteHuntMutation = useMutation({
+    mutationFn: (runId: string) => api.deleteHunt(runId),
+    onSuccess: (_data, runId) => {
+      if (selectedRunId === runId) setSelectedRunId(null);
+      void queryClient.invalidateQueries({ queryKey: ["hunts"] });
+      void queryClient.invalidateQueries({ queryKey: ["observability"] });
+    },
+  });
+
+  const deleteAllHuntsMutation = useMutation({
+    mutationFn: () => api.deleteAllHunts(),
+    onSuccess: () => {
+      setSelectedRunId(null);
+      void queryClient.invalidateQueries({ queryKey: ["hunts"] });
+      void queryClient.invalidateQueries({ queryKey: ["observability"] });
+    },
+  });
+
   const filteredJobs = useMemo(() => {
     const items = jobsData?.items ?? [];
     const term = searchText.trim().toLowerCase();
@@ -176,6 +213,12 @@ export function App() {
         recentHunts={huntsData?.items ?? []}
         selectedRunId={selectedRunId}
         onSelectRun={handleSelectRun}
+        onDeleteRun={(runId) => deleteHuntMutation.mutate(runId)}
+        onClearHunts={() => {
+          if (window.confirm("Apagar todo o historico de buscas? (Suas vagas salvas permanecem.)")) {
+            deleteAllHuntsMutation.mutate();
+          }
+        }}
         userName={userName}
       />
 
@@ -252,6 +295,12 @@ export function App() {
                 onOffsetChange={setOffset}
                 onSelectJob={setSelectedJobId}
                 onStatusChange={handleStatusChange}
+                onDeleteJob={(jobId) => deleteJobMutation.mutate(jobId)}
+                onClearAllJobs={() => {
+                  if (window.confirm("Apagar TODAS as vagas coletadas do banco?")) {
+                    deleteAllJobsMutation.mutate();
+                  }
+                }}
               />
             )}
 

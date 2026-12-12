@@ -270,3 +270,9 @@ class JobStatusUpdateResponse(BaseModel):
     id: uuid.UUID
     application_status: ApplicationStatus
     updated_at: datetime
+
+
+class DeleteResponse(BaseModel):
+    """Response model for DELETE endpoints returning number of removed records."""
+
+    deleted_count: int = Field(..., ge=0)

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import get_app_settings, get_resume_agent_nodes, get_session
@@ -16,6 +16,7 @@ from src.graph.resume_agent import ResumeAgentNodes, ResumeAgentState, build_res
 from src.models.job import JobPosting, TailoredResumeRecord
 from src.schemas.job import (
     ApplicationStatus,
+    DeleteResponse,
     JobDetailResponse,
     JobListResponse,
     JobStatusUpdateRequest,
@@ -267,6 +268,44 @@ async def update_job_status(
         application_status=payload.status,
         updated_at=row.updated_at,
     )
+
+
+@router.delete(
+    "",
+    response_model=DeleteResponse,
+    summary="Delete all stored job postings (and their cached tailored resumes)",
+)
+async def delete_all_jobs(
+    session: AsyncSession = Depends(get_session),
+) -> DeleteResponse:
+    """Clear all job postings from PostgreSQL."""
+    total = int((await session.execute(select(func.count(JobPosting.id)))).scalar_one())
+    await session.execute(delete(JobPosting))
+    await session.commit()
+    return DeleteResponse(deleted_count=total)
+
+
+@router.delete(
+    "/{job_id}",
+    response_model=DeleteResponse,
+    summary="Delete a specific job posting by ID",
+)
+async def delete_job(
+    job_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+) -> DeleteResponse:
+    """Delete a single job posting by UUID."""
+    row = (
+        await session.execute(select(JobPosting).where(JobPosting.id == job_id))
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job '{job_id}' not found.",
+        )
+    await session.delete(row)
+    await session.commit()
+    return DeleteResponse(deleted_count=1)
 
 
 def _to_resume_response(

@@ -16,8 +16,8 @@ export const IT_ROLE_PRESETS: RolePreset[] = [
     label: "AI Engineer / LLM",
     subtitle: "LangGraph, RAG, pgvector, Gemini, FastAPI, AWS/GCP",
     queries: [
-      "vaga ai engineer junior remoto",
-      "vaga engenheiro de ia llm rag langgraph junior remoto",
+      "AI Engineer Junior remoto",
+      "Engenheiro de IA LLM RAG junior",
     ],
     disallowedSeniorities: ["pleno", "senior"],
     candidateTemplate: `# Perfil do Candidato: AI Engineer
@@ -42,8 +42,8 @@ Objetivo: construcao de agentes autonomos, pipelines RAG, orquestracao com LangG
     label: "Backend Python",
     subtitle: "FastAPI, Django, PostgreSQL, Redis, Docker, APIs REST",
     queries: [
-      "vaga desenvolvedor backend python junior remoto fastapi",
-      "vaga dev python junior remoto postgresql docker",
+      "Desenvolvedor Backend Python Junior remoto",
+      "Python FastAPI Junior remoto",
     ],
     disallowedSeniorities: ["pleno", "senior"],
     candidateTemplate: `# Perfil do Candidato: Desenvolvedor Backend Python

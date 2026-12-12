@@ -6,6 +6,7 @@ import {
   Radio,
   Search,
   Settings,
+  Trash2,
   UserCog,
 } from "lucide-react";
 import type { HuntStatusResponse } from "../types/api";
@@ -21,6 +22,8 @@ interface SidebarProps {
   recentHunts: HuntStatusResponse[];
   selectedRunId: string | null;
   onSelectRun: (runId: string) => void;
+  onDeleteRun: (runId: string) => void;
+  onClearHunts: () => void;
   userName: string;
 }
 
@@ -41,6 +44,8 @@ export function Sidebar({
   recentHunts,
   selectedRunId,
   onSelectRun,
+  onDeleteRun,
+  onClearHunts,
   userName,
 }: SidebarProps) {
   return (
@@ -128,14 +133,26 @@ export function Sidebar({
 
         {/* Recent Hunts History */}
         <div>
-          <p className="px-3 pb-2 font-mono text-[10px] font-semibold tracking-widest text-zinc-500 uppercase">
-            Historico de buscas
-          </p>
+          <div className="flex items-center justify-between px-3 pb-2">
+            <p className="font-mono text-[10px] font-semibold tracking-widest text-zinc-500 uppercase">
+              Historico de buscas
+            </p>
+            {recentHunts.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearHunts}
+                title="Apagar todo o historico de buscas"
+                className="cursor-pointer font-mono text-[10px] text-zinc-500 transition hover:text-red-400"
+              >
+                Limpar
+              </button>
+            )}
+          </div>
           {recentHunts.length === 0 ? (
             <p className="px-3 text-xs text-zinc-600">Nenhuma busca executada ainda.</p>
           ) : (
             <ul className="space-y-1">
-              {recentHunts.slice(0, 8).map((run) => {
+              {recentHunts.slice(0, 10).map((run) => {
                 const isSelected = activeTab === "live-hunt" && selectedRunId === run.run_id;
                 const label = run.queries[0] || "Busca padrao";
                 const dotColor =
@@ -145,11 +162,11 @@ export function Sidebar({
                       ? "bg-red-500"
                       : "bg-[#ff7300] animate-pulse";
                 return (
-                  <li key={run.run_id}>
+                  <li key={run.run_id} className="group relative flex items-center">
                     <button
                       type="button"
                       onClick={() => onSelectRun(run.run_id)}
-                      className={`relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                      className={`relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg py-2 pr-7 pl-3 text-left text-xs transition ${
                         isSelected
                           ? "bg-[#171717] text-white"
                           : "text-zinc-400 hover:bg-[#121212] hover:text-zinc-200"
@@ -166,6 +183,17 @@ export function Sidebar({
                       <span className="shrink-0 font-mono text-[10px] text-zinc-500">
                         {run.approved_count}/{run.collected_count}
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteRun(run.run_id);
+                      }}
+                      title="Apagar esta busca do historico"
+                      className="absolute right-1.5 cursor-pointer rounded p-1 text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-red-400"
+                    >
+                      <Trash2 className="h-3 w-3" />
                     </button>
                   </li>
                 );

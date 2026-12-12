@@ -6,7 +6,7 @@ import uuid
 from typing import cast
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import (
@@ -23,6 +23,7 @@ from src.graph.rag import ProfileRAGService
 from src.graph.workflow import execute_hunt_run
 from src.models.job import HuntRun
 from src.schemas.job import (
+    DeleteResponse,
     HuntListResponse,
     HuntRunStatus,
     HuntStatusResponse,
@@ -181,3 +182,41 @@ async def get_hunt_status(
         )
 
     return _to_hunt_status_response(run_row)
+
+
+@router.delete(
+    "",
+    response_model=DeleteResponse,
+    summary="Clear all hunt run history records",
+)
+async def delete_all_hunts(
+    session: AsyncSession = Depends(get_session),
+) -> DeleteResponse:
+    """Delete all hunt_runs history rows (jobs remain unless cleared separately)."""
+    total = int((await session.execute(select(func.count(HuntRun.id)))).scalar_one())
+    await session.execute(delete(HuntRun))
+    await session.commit()
+    return DeleteResponse(deleted_count=total)
+
+
+@router.delete(
+    "/{run_id}",
+    response_model=DeleteResponse,
+    summary="Delete a specific hunt run from history",
+)
+async def delete_hunt(
+    run_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+) -> DeleteResponse:
+    """Delete a single hunt run record by UUID."""
+    run_row = (
+        await session.execute(select(HuntRun).where(HuntRun.id == run_id))
+    ).scalar_one_or_none()
+    if run_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Hunt run '{run_id}' not found.",
+        )
+    await session.delete(run_row)
+    await session.commit()
+    return DeleteResponse(deleted_count=1)

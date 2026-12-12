@@ -28,6 +28,8 @@ interface JobRadarViewProps {
   onOffsetChange: (offset: number) => void;
   onSelectJob: (jobId: string) => void;
   onStatusChange: (jobId: string, status: ApplicationStatus) => void;
+  onDeleteJob: (jobId: string) => void;
+  onClearAllJobs: () => void;
 }
 
 function scoreColorClass(score: number): string {
@@ -58,6 +60,8 @@ export function JobRadarView({
   onOffsetChange,
   onSelectJob,
   onStatusChange,
+  onDeleteJob,
+  onClearAllJobs,
 }: JobRadarViewProps) {
   return (
     <div className="space-y-5">
@@ -138,9 +142,21 @@ export function JobRadarView({
           </button>
         </div>
 
-        <span className="font-mono text-xs text-zinc-500">
-          {total} {total === 1 ? "vaga encontrada" : "vagas encontradas"}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-zinc-500">
+            {total} {total === 1 ? "vaga encontrada" : "vagas encontradas"}
+          </span>
+          {total > 0 && (
+            <button
+              type="button"
+              onClick={onClearAllJobs}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 transition hover:bg-red-500/20"
+            >
+              <Trash2 className="h-3 w-3" />
+              Apagar todas
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Job Cards */}
@@ -238,13 +254,9 @@ export function JobRadarView({
                   </button>
                   <button
                     type="button"
-                    title="Descartar"
-                    onClick={() => onStatusChange(job.id, "discarded")}
-                    className={`cursor-pointer rounded-md p-1.5 transition ${
-                      job.application_status === "discarded"
-                        ? "bg-red-500/20 text-red-400"
-                        : "text-zinc-500 hover:bg-[#1e1e1e] hover:text-zinc-200"
-                    }`}
+                    title="Apagar vaga definitivamente"
+                    onClick={() => onDeleteJob(job.id)}
+                    className="cursor-pointer rounded-md p-1.5 text-zinc-500 transition hover:bg-red-500/20 hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

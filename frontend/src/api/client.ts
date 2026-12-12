@@ -109,6 +109,26 @@ export const api = {
       body: JSON.stringify({ status }),
     }),
 
+  deleteJob: (jobId: string) =>
+    request<{ deleted_count: number }>(`/api/v1/jobs/${jobId}`, {
+      method: "DELETE",
+    }),
+
+  deleteAllJobs: () =>
+    request<{ deleted_count: number }>("/api/v1/jobs", {
+      method: "DELETE",
+    }),
+
+  deleteHunt: (runId: string) =>
+    request<{ deleted_count: number }>(`/api/v1/hunts/${runId}`, {
+      method: "DELETE",
+    }),
+
+  deleteAllHunts: () =>
+    request<{ deleted_count: number }>("/api/v1/hunts", {
+      method: "DELETE",
+    }),
+
   getProfile: () => request<ProfileConfigResponse>("/api/v1/profile"),
 
   updateProfile: (payload: ProfileUpdateRequest) =>

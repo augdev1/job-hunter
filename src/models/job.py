@@ -54,7 +54,7 @@ class HuntRun(Base):
 
     jobs: Mapped[list[JobPosting]] = relationship(
         back_populates="hunt_run",
-        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
