@@ -30,7 +30,7 @@ from src.schemas.job import (
     HuntTriggerResponse,
 )
 from src.tools.notifier import build_notifier
-from src.tools.search_jobs import build_search_provider
+from src.tools.search_jobs import build_search_provider, resolve_include_domains
 
 router = APIRouter(prefix="/hunts", tags=["Hunts"])
 
@@ -143,12 +143,15 @@ async def trigger_hunt(
     await session.commit()
     await session.refresh(hunt_run)
 
+    include_domains = resolve_include_domains(payload.sources if payload is not None else None)
+
     background_tasks.add_task(
         execute_hunt_run,
         hunt_run.id,
         cleaned_queries,
         db_manager.session_factory,
         effective_nodes,
+        include_domains,
     )
 
     return HuntTriggerResponse(

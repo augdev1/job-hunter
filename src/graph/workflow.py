@@ -102,6 +102,7 @@ async def execute_hunt_run(
     queries: list[str],
     session_factory: async_sessionmaker[AsyncSession],
     nodes: JobHunterNodes,
+    include_domains: list[str] | None = None,
 ) -> JobHunterState:
     """Execute a hunt run end-to-end and persist lifecycle status updates to HuntRun."""
     async with session_factory() as session:
@@ -117,6 +118,7 @@ async def execute_hunt_run(
     initial_state: JobHunterState = {
         "run_id": str(run_id),
         "queries": queries,
+        "include_domains": include_domains,
     }
 
     try:

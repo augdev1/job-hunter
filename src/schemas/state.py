@@ -43,6 +43,7 @@ class JobHunterState(TypedDict, total=False):
 
     run_id: str
     queries: list[str]
+    include_domains: list[str] | None
     pending_raw_jobs: list[RawJobPosting]
     current_index: int
     current_raw_job: RawJobPosting | None

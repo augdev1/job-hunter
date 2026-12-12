@@ -6,7 +6,7 @@ import httpx
 import pytest
 from src.core.llm import is_retryable_llm_error
 from src.graph.rag import chunk_text, reciprocal_rank_fusion
-from src.tools.search_jobs import compute_url_hash, normalize_url
+from src.tools.search_jobs import compute_url_hash, normalize_url, resolve_include_domains
 
 
 @pytest.mark.unit
@@ -66,3 +66,15 @@ def test_is_retryable_llm_error_detection() -> None:
     assert is_retryable_llm_error(TimeoutError("request timed out")) is True
     assert is_retryable_llm_error(err_400) is False
     assert is_retryable_llm_error(ValueError("invalid schema")) is False
+
+
+@pytest.mark.unit
+def test_resolve_include_domains_for_linkedin_and_all() -> None:
+    assert resolve_include_domains(None) is None
+    assert resolve_include_domains(["all"]) is None
+    assert resolve_include_domains(["linkedin"]) == ["linkedin.com", "br.linkedin.com"]
+    assert resolve_include_domains(["linkedin", "gupy"]) == [
+        "linkedin.com",
+        "br.linkedin.com",
+        "gupy.io",
+    ]

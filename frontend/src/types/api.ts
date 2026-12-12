@@ -18,8 +18,11 @@ export interface HealthResponse {
   version: string;
 }
 
+export type SearchSource = "all" | "linkedin" | "gupy" | "indeed" | "greenhouse";
+
 export interface HuntTriggerRequest {
   queries?: string[];
+  sources?: SearchSource[];
   disallowed_seniorities?: SeniorityLevel[];
   allowed_onsite_regions?: string[];
   min_notify_score?: number;

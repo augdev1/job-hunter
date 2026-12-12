@@ -128,7 +128,8 @@ class JobHunterNodes:
     async def collector_node(self, state: JobHunterState) -> JobHunterState:
         """Collect raw job postings and deduplicate against batch and PostgreSQL."""
         queries = state.get("queries") or self._settings.default_search_queries
-        raw_jobs = await self._search_provider.search(queries)
+        include_domains = state.get("include_domains")
+        raw_jobs = await self._search_provider.search(queries, include_domains=include_domains)
         collected_count = len(raw_jobs)
 
         if not raw_jobs:

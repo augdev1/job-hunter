@@ -82,6 +82,10 @@ class HuntTriggerRequest(BaseModel):
         default=None,
         description="Optional list of search queries. Uses default configured queries if omitted.",
     )
+    sources: list[Literal["all", "linkedin", "gupy", "indeed", "greenhouse"]] | None = Field(
+        default=None,
+        description="Optional target job board sources (e.g., ['linkedin'], ['gupy']).",
+    )
     disallowed_seniorities: list[SeniorityLevel] | None = Field(
         default=None,
         description="Optional per-run override for disallowed seniorities.",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Sequence
 from typing import Any, Protocol, runtime_checkable
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -40,12 +41,38 @@ def compute_url_hash(url: str) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+SOURCE_DOMAIN_MAP: dict[str, list[str]] = {
+    "linkedin": ["linkedin.com", "br.linkedin.com"],
+    "gupy": ["gupy.io"],
+    "indeed": ["br.indeed.com", "indeed.com"],
+    "greenhouse": ["boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com"],
+}
+
+
+def resolve_include_domains(sources: Sequence[str] | None) -> list[str] | None:
+    """Resolve user-selected source names into deduplicated domain filters."""
+    if not sources:
+        return None
+    normalized = [s.strip().lower() for s in sources if s.strip()]
+    if not normalized or "all" in normalized:
+        return None
+    domains: list[str] = []
+    for source in normalized:
+        for domain in SOURCE_DOMAIN_MAP.get(source, []):
+            if domain not in domains:
+                domains.append(domain)
+    return domains or None
+
+
 @runtime_checkable
 class JobSearchProvider(Protocol):
     """Protocol for decoupled job search API providers."""
 
     async def search(
-        self, queries: list[str], max_results_per_query: int = 5
+        self,
+        queries: list[str],
+        max_results_per_query: int = 5,
+        include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
         """Execute search queries and return raw job postings."""
         ...
@@ -64,6 +91,7 @@ class TavilyJobSearchProvider:
         self,
         queries: list[str],
         max_results_per_query: int = 5,
+        include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
         if not self._api_key:
             raise ValueError("TAVILY_API_KEY must be configured when SEARCH_PROVIDER=tavily.")
@@ -71,13 +99,15 @@ class TavilyJobSearchProvider:
         results: list[RawJobPosting] = []
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             for query in queries:
-                payload = {
+                payload: dict[str, Any] = {
                     "api_key": self._api_key,
                     "query": query,
                     "search_depth": "advanced",
                     "max_results": max_results_per_query,
                     "include_raw_content": True,
                 }
+                if include_domains:
+                    payload["include_domains"] = include_domains
                 response = await client.post(self._ENDPOINT, json=payload)
                 response.raise_for_status()
                 data: dict[str, Any] = response.json()
@@ -113,7 +143,9 @@ class SerpApiJobSearchProvider:
         self,
         queries: list[str],
         max_results_per_query: int = 5,
+        include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
+        del include_domains
         if not self._api_key:
             raise ValueError("SERPAPI_API_KEY must be configured when SEARCH_PROVIDER=serpapi.")
 
@@ -179,8 +211,9 @@ class MockJobSearchProvider:
         self,
         queries: list[str],
         max_results_per_query: int = 5,
+        include_domains: list[str] | None = None,
     ) -> list[RawJobPosting]:
-        del queries, max_results_per_query
+        del queries, max_results_per_query, include_domains
         return list(self._postings)
 
 

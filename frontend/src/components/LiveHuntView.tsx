@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { api, extractDomain } from "../api/client";
 import { IT_ROLE_PRESETS } from "../data/presets";
-import type { HuntTriggerRequest, SeniorityLevel } from "../types/api";
+import type { HuntTriggerRequest, SearchSource, SeniorityLevel } from "../types/api";
 
 interface LiveHuntViewProps {
   selectedRunId: string | null;
@@ -29,6 +29,14 @@ const ALL_SENIORITIES: SeniorityLevel[] = [
   "junior",
   "pleno",
   "senior",
+];
+
+const SOURCE_OPTIONS: Array<{ id: SearchSource; label: string }> = [
+  { id: "all", label: "Todas as fontes" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "gupy", label: "Gupy" },
+  { id: "indeed", label: "Indeed" },
+  { id: "greenhouse", label: "Greenhouse / Lever" },
 ];
 
 const PIPELINE_STEPS = [
@@ -64,6 +72,7 @@ export function LiveHuntView({
       : ["pleno", "senior"]) as SeniorityLevel[]
   );
   const [minScore, setMinScore] = useState<number>(defaultMinScore || 75);
+  const [selectedSources, setSelectedSources] = useState<SearchSource[]>(["all"]);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const triggerMutation = useMutation({
@@ -108,6 +117,20 @@ export function LiveHuntView({
     );
   };
 
+  const handleToggleSource = (source: SearchSource) => {
+    if (source === "all") {
+      setSelectedSources(["all"]);
+      return;
+    }
+    setSelectedSources((prev) => {
+      const withoutAll = prev.filter((item) => item !== "all");
+      const next = withoutAll.includes(source)
+        ? withoutAll.filter((item) => item !== source)
+        : [...withoutAll, source];
+      return next.length === 0 ? ["all"] : next;
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const queries = queriesText
@@ -121,6 +144,7 @@ export function LiveHuntView({
 
     triggerMutation.mutate({
       queries: queries.length > 0 ? queries : undefined,
+      sources: selectedSources,
       disallowed_seniorities: disallowed,
       allowed_onsite_regions: regions,
       min_notify_score: minScore,
@@ -176,6 +200,33 @@ export function LiveHuntView({
                 {preset.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Target Sources selector (LinkedIn, Gupy, Indeed, Greenhouse) */}
+        <div className="mb-4">
+          <p className="mb-2 text-xs text-zinc-400">
+            Fontes de busca (filtre direto no LinkedIn ou combine portais):
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SOURCE_OPTIONS.map((opt) => {
+              const active = selectedSources.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleToggleSource(opt.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                      : "border-[#262626] bg-[#141414] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+                  }`}
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
