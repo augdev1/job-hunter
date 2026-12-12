@@ -127,6 +127,50 @@ async def test_health_and_jobs_crud_endpoints(
         )
         assert invalid_patch.status_code == 422
 
+        # 5. GET /api/v1/jobs/regional-match?region=manaus
+        # Seed a hybrid job in Manaus and a hybrid job in Sao Paulo
+        manaus_id = uuid.uuid4()
+        sp_hybrid_id = uuid.uuid4()
+        async with db_manager.session_factory() as session:
+            session.add_all(
+                [
+                    JobPosting(
+                        id=manaus_id,
+                        url="https://jobs.example.com/ai-hibrido-manaus",
+                        url_hash=compute_url_hash("https://jobs.example.com/ai-hibrido-manaus"),
+                        title="AI Engineer Junior Manaus",
+                        company="Polo Digital AM",
+                        seniority="junior",
+                        work_model="hibrido",
+                        location="Manaus - AM",
+                        score=88,
+                        is_compatible=True,
+                        reasoning="Hibrido em Manaus.",
+                    ),
+                    JobPosting(
+                        id=sp_hybrid_id,
+                        url="https://jobs.example.com/ai-hibrido-sp",
+                        url_hash=compute_url_hash("https://jobs.example.com/ai-hibrido-sp"),
+                        title="AI Engineer Junior SP",
+                        company="Faria Lima AI",
+                        seniority="junior",
+                        work_model="hibrido",
+                        location="Sao Paulo - SP",
+                        score=91,
+                        is_compatible=True,
+                        reasoning="Hibrido fora de Manaus.",
+                    ),
+                ]
+            )
+            await session.commit()
+
+        regional_resp = await client.get("/api/v1/jobs/regional-match?region=manaus")
+        assert regional_resp.status_code == 200
+        regional_ids = {item["id"] for item in regional_resp.json()["items"]}
+        assert str(job_high_id) in regional_ids  # remoto anywhere
+        assert str(manaus_id) in regional_ids  # hibrido in Manaus
+        assert str(sp_hybrid_id) not in regional_ids  # hibrido outside Manaus excluded
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

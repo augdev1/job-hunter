@@ -19,6 +19,10 @@ interface JobRadarViewProps {
   onWorkModelChange: (value: WorkModel | "") => void;
   onlyCompatible: boolean;
   onOnlyCompatibleChange: (value: boolean) => void;
+  regionalMatchOnly: boolean;
+  onRegionalMatchOnlyChange: (value: boolean) => void;
+  targetRegion: string;
+  onTargetRegionChange: (value: string) => void;
   offset: number;
   limit: number;
   onOffsetChange: (offset: number) => void;
@@ -45,6 +49,10 @@ export function JobRadarView({
   onWorkModelChange,
   onlyCompatible,
   onOnlyCompatibleChange,
+  regionalMatchOnly,
+  onRegionalMatchOnlyChange,
+  targetRegion,
+  onTargetRegionChange,
   offset,
   limit,
   onOffsetChange,
@@ -83,8 +91,9 @@ export function JobRadarView({
 
           <select
             value={workModel}
+            disabled={regionalMatchOnly}
             onChange={(e) => onWorkModelChange(e.target.value as WorkModel | "")}
-            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-[#ff7300]"
+            className="rounded-lg border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-[#ff7300] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <option value="">Modelo: Todos</option>
             <option value="remoto">Remoto</option>
@@ -92,6 +101,29 @@ export function JobRadarView({
             <option value="presencial">Presencial</option>
             <option value="nao_informado">Nao informado</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => onRegionalMatchOnlyChange(!regionalMatchOnly)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              regionalMatchOnly
+                ? "border-[#ff7300] bg-[#ff7300]/15 text-[#ff7300]"
+                : "border-[#262626] bg-[#141414] text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            Remoto ou Hibrido em {targetRegion || "Manaus"}
+          </button>
+
+          {regionalMatchOnly && (
+            <input
+              type="text"
+              value={targetRegion}
+              onChange={(e) => onTargetRegionChange(e.target.value)}
+              placeholder="Cidade (ex: manaus)"
+              className="w-32 rounded-lg border border-[#ff7300]/50 bg-[#0d0d0d] px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-[#ff7300]"
+            />
+          )}
 
           <button
             type="button"

@@ -82,17 +82,21 @@ class RuleGatekeeper:
                 reason=f"Senioridade descartada pela regra deterministica: {job.seniority}",
             )
 
-        if job.work_model == "presencial" and self._allowed_onsite_regions:
+        if job.work_model in {"presencial", "hibrido"} and self._allowed_onsite_regions:
             if not job.location:
                 return GatekeeperDecision(
                     passed=False,
-                    reason="Vaga presencial sem localizacao informada fora da regiao alvo.",
+                    reason=(
+                        f"Vaga {job.work_model} sem localizacao informada fora da regiao alvo."
+                    ),
                 )
             normalized_location = _strip_accents(job.location)
             if not any(region in normalized_location for region in self._allowed_onsite_regions):
                 return GatekeeperDecision(
                     passed=False,
-                    reason=(f"Vaga presencial em '{job.location}' fora das regioes permitidas."),
+                    reason=(
+                        f"Vaga {job.work_model} em '{job.location}' fora das regioes permitidas."
+                    ),
                 )
 
         return GatekeeperDecision(passed=True, reason=None)

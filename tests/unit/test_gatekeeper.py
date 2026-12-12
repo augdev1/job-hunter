@@ -72,3 +72,35 @@ def test_gatekeeper_onsite_region_filtering() -> None:
         _make_job(seniority="junior", work_model="presencial", location=None)
     )
     assert rejected_missing.passed is False
+
+
+@pytest.mark.unit
+def test_gatekeeper_hybrid_only_allowed_in_target_region() -> None:
+    gatekeeper = RuleGatekeeper(
+        disallowed_seniorities={"pleno", "senior"},
+        allowed_onsite_regions={"manaus", "am", "amazonas"},
+    )
+
+    # Hybrid in Manaus is accepted.
+    assert (
+        gatekeeper.evaluate(
+            _make_job(seniority="junior", work_model="hibrido", location="Manaus - AM")
+        ).passed
+        is True
+    )
+
+    # Hybrid outside Manaus is rejected.
+    assert (
+        gatekeeper.evaluate(
+            _make_job(seniority="junior", work_model="hibrido", location="Sao Paulo - SP")
+        ).passed
+        is False
+    )
+
+    # Remote outside Manaus is always accepted.
+    assert (
+        gatekeeper.evaluate(
+            _make_job(seniority="junior", work_model="remoto", location="Sao Paulo - SP")
+        ).passed
+        is True
+    )

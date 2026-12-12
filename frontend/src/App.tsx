@@ -64,6 +64,8 @@ export function App() {
   const [seniority, setSeniority] = useState<SeniorityLevel | "">("");
   const [workModel, setWorkModel] = useState<WorkModel | "">("");
   const [onlyCompatible, setOnlyCompatible] = useState(false);
+  const [regionalMatchOnly, setRegionalMatchOnly] = useState(false);
+  const [targetRegion, setTargetRegion] = useState("manaus");
   const [offset, setOffset] = useState(0);
   const limit = 20;
 
@@ -99,17 +101,30 @@ export function App() {
         seniority,
         work_model: workModel,
         is_compatible: onlyCompatible ? true : null,
+        regional_match_only: regionalMatchOnly,
+        target_region: targetRegion,
       },
     ],
-    queryFn: () =>
-      api.listJobs({
+    queryFn: () => {
+      if (regionalMatchOnly && activeTab !== "kanban") {
+        return api.listJobsRegionalMatch({
+          region: targetRegion || "manaus",
+          limit,
+          offset,
+          min_score: minScore,
+          seniority: seniority || null,
+          is_compatible: onlyCompatible ? true : null,
+        });
+      }
+      return api.listJobs({
         limit: activeTab === "kanban" ? 100 : limit,
         offset: activeTab === "kanban" ? 0 : offset,
         min_score: minScore,
         seniority: seniority || null,
         work_model: workModel || null,
         is_compatible: onlyCompatible ? true : null,
-      }),
+      });
+    },
   });
 
   const statusMutation = useMutation({
@@ -220,6 +235,16 @@ export function App() {
                 onlyCompatible={onlyCompatible}
                 onOnlyCompatibleChange={(v) => {
                   setOnlyCompatible(v);
+                  setOffset(0);
+                }}
+                regionalMatchOnly={regionalMatchOnly}
+                onRegionalMatchOnlyChange={(v) => {
+                  setRegionalMatchOnly(v);
+                  setOffset(0);
+                }}
+                targetRegion={targetRegion}
+                onTargetRegionChange={(v) => {
+                  setTargetRegion(v);
                   setOffset(0);
                 }}
                 offset={offset}

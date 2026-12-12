@@ -84,6 +84,21 @@ export const api = {
     return request<JobListResponse>(`/api/v1/jobs${qs ? `?${qs}` : ""}`);
   },
 
+  listJobsRegionalMatch: (params: JobsQueryParams & { region?: string } = {}) => {
+    const search = new URLSearchParams();
+    search.set("region", params.region?.trim() || "manaus");
+    if (params.limit !== undefined) search.set("limit", String(params.limit));
+    if (params.offset !== undefined) search.set("offset", String(params.offset));
+    if (params.min_score !== undefined && params.min_score !== null) {
+      search.set("min_score", String(params.min_score));
+    }
+    if (params.seniority) search.set("seniority", params.seniority);
+    if (params.is_compatible !== undefined && params.is_compatible !== null) {
+      search.set("is_compatible", String(params.is_compatible));
+    }
+    return request<JobListResponse>(`/api/v1/jobs/regional-match?${search.toString()}`);
+  },
+
   getJobDetail: (jobId: string) =>
     request<JobDetailResponse>(`/api/v1/jobs/${jobId}`),
 
