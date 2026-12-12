@@ -124,3 +124,36 @@ class ProfileChunk(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
+
+
+class TailoredResumeRecord(Base):
+    """Caches ATS-optimized tailored resumes generated per job posting."""
+
+    __tablename__ = "tailored_resumes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("job_postings.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    headline: Mapped[str] = mapped_column(String(300), nullable=False)
+    professional_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    ats_keywords: Mapped[list[str]] = mapped_column(JSONType, nullable=False, default=list)
+    highlighted_skills: Mapped[list[str]] = mapped_column(JSONType, nullable=False, default=list)
+    tailored_projects: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONType, nullable=False, default=list
+    )
+    cover_note: Mapped[str] = mapped_column(Text, nullable=False)
+    markdown_resume: Mapped[str] = mapped_column(Text, nullable=False)
+    ats_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    audit_warnings: Mapped[list[str]] = mapped_column(JSONType, nullable=False, default=list)
+    model_used: Mapped[str] = mapped_column(String(100), nullable=False, default="gemini-2.5-flash")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
+    )

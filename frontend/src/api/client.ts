@@ -13,6 +13,7 @@ import type {
   ProfileUpdateRequest,
   ProfileUpdateResponse,
   SeniorityLevel,
+  TailoredResumeResponse,
   WorkModel,
 } from "../types/api";
 
@@ -118,4 +119,25 @@ export const api = {
 
   getObservabilitySummary: () =>
     request<ObservabilitySummaryResponse>("/api/v1/observability/summary"),
+
+  getTailoredResume: async (jobId: string): Promise<TailoredResumeResponse | null> => {
+    const response = await fetch(`${API_BASE}/api/v1/jobs/${jobId}/resume`);
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return (await response.json()) as TailoredResumeResponse;
+  },
+
+  generateTailoredResume: (
+    jobId: string,
+    options: { force_regenerate?: boolean; language?: "pt-BR" | "en-US" } = {}
+  ) =>
+    request<TailoredResumeResponse>(`/api/v1/jobs/${jobId}/resume`, {
+      method: "POST",
+      body: JSON.stringify({
+        force_regenerate: options.force_regenerate ?? false,
+        language: options.language ?? "pt-BR",
+      }),
+    }),
 };

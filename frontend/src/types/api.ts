@@ -165,3 +165,29 @@ export interface ObservabilitySummaryResponse {
   status_breakdown: BreakdownItemSchema[];
   recent_runs: HuntStatusResponse[];
 }
+
+export interface TailoredProjectItem {
+  name: string;
+  repository_url: string | null;
+  stack: string[];
+  impact_bullets: string[];
+}
+
+export interface TailoredResumeResponse {
+  id: string;
+  job_id: string;
+  headline: string;
+  professional_summary: string;
+  ats_keywords: string[];
+  highlighted_skills: string[];
+  tailored_projects: TailoredProjectItem[];
+  cover_note: string;
+  markdown_resume: string;
+  ats_score: number;
+  audit_warnings: string[];
+  model_used: string;
+  cached: boolean;
+  isolated_key_active: boolean;
+  created_at: string;
+  updated_at: string;
+}

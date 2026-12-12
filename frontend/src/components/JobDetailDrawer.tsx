@@ -1,18 +1,22 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileText,
   Globe,
+  Loader2,
   MapPin,
+  Printer,
+  RefreshCw,
   Sparkles,
   X,
 } from "lucide-react";
 import { api, extractDomain } from "../api/client";
-import type { ApplicationStatus } from "../types/api";
+import type { ApplicationStatus, TailoredResumeResponse } from "../types/api";
 
 interface JobDetailDrawerProps {
   jobId: string | null;
@@ -27,18 +31,85 @@ const STATUS_OPTIONS: Array<{ value: ApplicationStatus; label: string }> = [
   { value: "discarded", label: "Descartada" },
 ];
 
+function openPrintableResume(resume: TailoredResumeResponse, jobTitle: string) {
+  const escaped = resume.markdown_resume
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  const htmlLines = escaped
+    .split("\n")
+    .map((line) => {
+      if (line.startsWith("# ")) return `<h1>${line.slice(2)}</h1>`;
+      if (line.startsWith("## ")) return `<h2>${line.slice(3)}</h2>`;
+      if (line.startsWith("### ")) return `<h3>${line.slice(4)}</h3>`;
+      if (line.startsWith("- ") || line.startsWith("* ")) {
+        return `<li>${line.slice(2).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</li>`;
+      }
+      if (!line.trim()) return "<br/>";
+      return `<p>${line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</p>`;
+    })
+    .join("\n");
+
+  const win = window.open("", "_blank", "width=850,height=1000");
+  if (!win) return;
+  win.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Curriculo ATS - ${jobTitle}</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; line-height: 1.45; font-size: 11pt; max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 18pt; margin: 0 0 6px 0; border-bottom: 1.5px solid #222; padding-bottom: 4px; }
+    h2 { font-size: 12pt; text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 0 6px 0; border-bottom: 1px solid #ccc; padding-bottom: 2px; }
+    h3 { font-size: 11pt; margin: 10px 0 3px 0; }
+    p { margin: 4px 0; }
+    li { margin: 3px 0 3px 18px; }
+  </style>
+</head>
+<body>${htmlLines}</body>
+</html>`);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+
 export function JobDetailDrawer({
   jobId,
   onClose,
   onStatusChange,
 }: JobDetailDrawerProps) {
+  const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
+  const [copiedCover, setCopiedCover] = useState(false);
+  const [resumeLang, setResumeLang] = useState<"pt-BR" | "en-US">("pt-BR");
 
   const { data: job, isLoading, error } = useQuery({
     queryKey: ["job-detail", jobId],
     queryFn: () => api.getJobDetail(jobId!),
     enabled: Boolean(jobId),
   });
+
+  const { data: cachedResume } = useQuery({
+    queryKey: ["job-resume", jobId],
+    queryFn: () => api.getTailoredResume(jobId!),
+    enabled: Boolean(jobId),
+  });
+
+  const resumeMutation = useMutation({
+    mutationFn: (force: boolean) =>
+      api.generateTailoredResume(jobId!, {
+        force_regenerate: force,
+        language: resumeLang,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["job-resume", jobId], data);
+    },
+  });
+
+  const activeResume = resumeMutation.data ?? cachedResume ?? null;
 
   if (!jobId) return null;
 
@@ -316,6 +387,168 @@ export function JobDetailDrawer({
                     </ul>
                   )}
                 </div>
+              </div>
+
+              {/* 04 Dedicated ATS Resume Agent Section */}
+              <div className="rounded-xl border border-[#ff7300]/30 bg-[#120e0a] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#ff7300]">04</span>
+                    <FileText className="h-4 w-4 text-[#ff7300]" />
+                    <h3 className="text-sm font-semibold text-white">
+                      Resume Agent — Curriculo ATS sob Medida
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={resumeLang}
+                      onChange={(e) => setResumeLang(e.target.value as "pt-BR" | "en-US")}
+                      className="rounded-md border border-[#2c2c2c] bg-[#161616] px-2 py-1 font-mono text-[11px] text-zinc-200 outline-none focus:border-[#ff7300]"
+                    >
+                      <option value="pt-BR">pt-BR</option>
+                      <option value="en-US">en-US</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={resumeMutation.isPending}
+                      onClick={() => resumeMutation.mutate(Boolean(activeResume))}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ff7300] px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#ff851f] disabled:opacity-50"
+                    >
+                      {resumeMutation.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : activeResume ? (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      {activeResume ? "Regenerar ATS" : "Gerar Curriculo ATS"}
+                    </button>
+                  </div>
+                </div>
+
+                {resumeMutation.isError && (
+                  <p className="mt-3 text-xs text-red-400">
+                    Erro no Resume Agent: {(resumeMutation.error as Error).message}
+                  </p>
+                )}
+
+                {!activeResume && !resumeMutation.isPending && (
+                  <p className="mt-2.5 text-xs text-zinc-400">
+                    Gera um curriculo 100% factual baseado no seu perfil no pgvector, espelhando
+                    palavras-chave ATS desta vaga e reordenando seus projetos do GitHub por
+                    relevancia.
+                  </p>
+                )}
+
+                {activeResume && (
+                  <div className="mt-4 space-y-4 border-t border-[#2a1f16] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                        <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-400">
+                          ATS SCORE: {activeResume.ats_score}/100
+                        </span>
+                        <span className="rounded-full border border-[#2a2a2a] bg-[#161616] px-2.5 py-0.5 text-zinc-300">
+                          {activeResume.cached ? "CACHE DB" : "RECEM GERADO"}
+                        </span>
+                        <span className="rounded-full border border-[#2a2a2a] bg-[#161616] px-2.5 py-0.5 text-zinc-400">
+                          KEY:{" "}
+                          {activeResume.isolated_key_active
+                            ? "ISOLADA (RESUME_GEMINI_API_KEY)"
+                            : "PRINCIPAL (FALLBACK)"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(activeResume.markdown_resume);
+                            setCopiedMd(true);
+                            setTimeout(() => setCopiedMd(false), 2000);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#2e2e2e] bg-[#171717] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-[#ff7300]"
+                        >
+                          {copiedMd ? (
+                            <Check className="h-3 w-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          {copiedMd ? "Copiado" : "Copiar MD"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openPrintableResume(activeResume, job.title)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#ff7300]/50 bg-[#ff7300]/15 px-2.5 py-1 text-[11px] font-medium text-[#ff7300] hover:bg-[#ff7300]/25"
+                        >
+                          <Printer className="h-3 w-3" />
+                          Exportar PDF (A4)
+                        </button>
+                      </div>
+                    </div>
+
+                    {activeResume.audit_warnings.length > 0 && (
+                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+                        <p className="font-semibold">Alertas da Auditoria ATS:</p>
+                        <ul className="mt-1 space-y-0.5">
+                          {activeResume.audit_warnings.map((w, idx) => (
+                            <li key={idx}>- {w}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* ATS Keywords */}
+                    <div>
+                      <p className="mb-1.5 font-mono text-[10px] text-zinc-400 uppercase">
+                        Keywords ATS Inseridas
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeResume.ats_keywords.map((kw) => (
+                          <span
+                            key={kw}
+                            className="rounded border border-[#ff7300]/30 bg-[#ff7300]/10 px-2 py-0.5 font-mono text-[11px] text-[#ff7300]"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Cover Note */}
+                    <div className="rounded-lg border border-[#242424] bg-[#0b0b0b] p-3">
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="font-mono text-[10px] text-zinc-400 uppercase">
+                          Mensagem Curta de Candidatura (Cover Note)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(activeResume.cover_note);
+                            setCopiedCover(true);
+                            setTimeout(() => setCopiedCover(false), 2000);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-zinc-400 hover:text-white"
+                        >
+                          {copiedCover ? (
+                            <Check className="h-3 w-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          {copiedCover ? "Copiado" : "Copiar"}
+                        </button>
+                      </div>
+                      <p className="text-xs leading-relaxed text-zinc-300">
+                        {activeResume.cover_note}
+                      </p>
+                    </div>
+
+                    {/* Markdown Preview */}
+                    <pre className="max-h-72 overflow-y-auto rounded-lg border border-[#222222] bg-[#070707] p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-300">
+                      {activeResume.markdown_resume}
+                    </pre>
+                  </div>
+                )}
               </div>
             </>
           )}

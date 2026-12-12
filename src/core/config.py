@@ -34,13 +34,16 @@ class Settings(BaseSettings):
         alias="DATABASE_URL",
     )
 
-    # Google Gemini LLM
+    # Google Gemini LLM (Job Hunter Agent)
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
     gemini_embedding_model: str = Field(
         default="models/gemini-embedding-001",
         alias="GEMINI_EMBEDDING_MODEL",
     )
+    # Google Gemini LLM (Dedicated Resume Agent - isolated RPM quota when set)
+    resume_gemini_api_key: str = Field(default="", alias="RESUME_GEMINI_API_KEY")
+    resume_gemini_model: str = Field(default="gemini-2.5-flash", alias="RESUME_GEMINI_MODEL")
     embedding_dimension: int = Field(default=768, ge=1, alias="EMBEDDING_DIMENSION")
     llm_max_concurrency: int = Field(default=2, ge=1, le=20, alias="LLM_MAX_CONCURRENCY")
     llm_max_retries: int = Field(default=5, ge=1, le=10, alias="LLM_MAX_RETRIES")
@@ -97,6 +100,11 @@ class Settings(BaseSettings):
         default="http://localhost:6006/v1/traces",
         alias="PHOENIX_COLLECTOR_ENDPOINT",
     )
+
+    @property
+    def effective_resume_api_key(self) -> str:
+        """Return dedicated Resume Agent API key, falling back to GEMINI_API_KEY."""
+        return self.resume_gemini_api_key.strip() or self.gemini_api_key.strip()
 
     @property
     def allowed_origins(self) -> list[str]:

@@ -22,15 +22,15 @@
     "raw_text": "Cargo: Engenheiro de IA Junior (LLM e RAG)\nEmpresa: NeuralWorks Brasil\nModelo: Remoto\n\nAtue na construcao de agentes de IA e pipelines RAG em producao utilizando Python, LangChain, LangGraph, Google Gemini e PostgreSQL com pgvector.\n\nRequisitos:\n- Python 3.12 e FastAPI\n- Conhecimento pratico em LangChain ou LangGraph\n- Busca vetorial / RAG com pgvector\n- Validacao estruturada com Pydantic v2\n- Boas praticas com Pytest e Docker."
   },
   {
-    "id": "ideal_intern_python_sp",
+    "id": "ideal_intern_ai_manaus",
     "is_trap": false,
     "expected_seniority": "estagio",
     "expected_work_model": "hibrido",
     "expected_compatible": true,
-    "expected_score": 95,
+    "expected_score": 92,
     "score_tolerance": 10,
-    "url": "https://careers.example.com/jobs/estagio-backend-python-sp",
-    "raw_text": "Cargo: Estagio em Engenharia de Software Backend (Python)\nEmpresa: Paulista Labs\nLocalizacao: Sao Paulo - SP (Modelo Hibrido, 2x por semana)\n\nOportunidade de estagio para atuar com manutencao e evolucao de servicos em Python, FastAPI, PostgreSQL e Docker.\n\nRequisitos:\n- Conhecimentos em Python e SQL\n- Nocoes de APIs REST e Git\n- Vontade de aprender testes automatizados e CI/CD."
+    "url": "https://careers.example.com/jobs/estagio-ai-engineer-manaus",
+    "raw_text": "Cargo: Estagio em Engenharia de IA (Python e LLMs)\nEmpresa: Polo Digital Amazonia\nLocalizacao: Manaus - AM (Modelo Hibrido, 2x por semana)\n\nOportunidade de estagio em AI Engineering para atuar no desenvolvimento de agentes de IA, pipelines RAG com pgvector e APIs em Python/FastAPI.\n\nRequisitos:\n- Conhecimentos em Python, FastAPI e SQL\n- Interesse ou projetos praticos com LangChain, LangGraph ou LLMs\n- Nocoes de Docker, Git e testes automatizados."
   },
   {
     "id": "trap_junior_asking_5_years",

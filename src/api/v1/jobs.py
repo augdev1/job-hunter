@@ -10,8 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_session
-from src.models.job import JobPosting
+from src.api.deps import get_app_settings, get_resume_agent_nodes, get_session
+from src.core.config import Settings
+from src.graph.resume_agent import ResumeAgentNodes, ResumeAgentState, build_resume_agent_graph
+from src.models.job import JobPosting, TailoredResumeRecord
 from src.schemas.job import (
     ApplicationStatus,
     JobDetailResponse,
@@ -22,6 +24,12 @@ from src.schemas.job import (
     MatchResult,
     SeniorityLevel,
     WorkModel,
+)
+from src.schemas.resume import (
+    ResumeGenerateRequest,
+    TailoredProjectItem,
+    TailoredResume,
+    TailoredResumeResponse,
 )
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -258,4 +266,167 @@ async def update_job_status(
         id=row.id,
         application_status=payload.status,
         updated_at=row.updated_at,
+    )
+
+
+def _to_resume_response(
+    record: TailoredResumeRecord,
+    cached: bool,
+    isolated_key_active: bool,
+) -> TailoredResumeResponse:
+    projects = [TailoredProjectItem.model_validate(item) for item in record.tailored_projects]
+    return TailoredResumeResponse(
+        id=record.id,
+        job_id=record.job_id,
+        headline=record.headline,
+        professional_summary=record.professional_summary,
+        ats_keywords=record.ats_keywords,
+        highlighted_skills=record.highlighted_skills,
+        tailored_projects=projects,
+        cover_note=record.cover_note,
+        markdown_resume=record.markdown_resume,
+        ats_score=record.ats_score,
+        audit_warnings=record.audit_warnings,
+        model_used=record.model_used,
+        cached=cached,
+        isolated_key_active=isolated_key_active,
+        created_at=record.created_at,
+        updated_at=record.updated_at,
+    )
+
+
+@router.get(
+    "/{job_id}/resume",
+    response_model=TailoredResumeResponse,
+    summary="Get cached ATS-optimized tailored resume for a job posting",
+)
+async def get_tailored_resume(
+    job_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_app_settings),
+) -> TailoredResumeResponse:
+    """Return previously generated tailored resume for this job if cached."""
+    record = (
+        await session.execute(
+            select(TailoredResumeRecord).where(TailoredResumeRecord.job_id == job_id)
+        )
+    ).scalar_one_or_none()
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No tailored resume generated yet for job '{job_id}'.",
+        )
+    return _to_resume_response(
+        record=record,
+        cached=True,
+        isolated_key_active=bool(settings.resume_gemini_api_key.strip()),
+    )
+
+
+@router.post(
+    "/{job_id}/resume",
+    response_model=TailoredResumeResponse,
+    summary="Generate or retrieve cached ATS tailored resume via dedicated Resume Agent",
+)
+async def generate_tailored_resume(
+    job_id: uuid.UUID,
+    payload: ResumeGenerateRequest | None = None,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_app_settings),
+    resume_nodes: ResumeAgentNodes = Depends(get_resume_agent_nodes),
+) -> TailoredResumeResponse:
+    """Invoke the dedicated LangGraph Resume Agent for a specific job posting."""
+    job_row = (
+        await session.execute(select(JobPosting).where(JobPosting.id == job_id))
+    ).scalar_one_or_none()
+    if job_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job '{job_id}' not found.",
+        )
+
+    req = payload or ResumeGenerateRequest()
+    isolated_active = bool(settings.resume_gemini_api_key.strip())
+
+    existing = (
+        await session.execute(
+            select(TailoredResumeRecord).where(TailoredResumeRecord.job_id == job_id)
+        )
+    ).scalar_one_or_none()
+    if existing is not None and not req.force_regenerate:
+        return _to_resume_response(
+            record=existing,
+            cached=True,
+            isolated_key_active=isolated_active,
+        )
+
+    compiled_graph = build_resume_agent_graph(resume_nodes)
+    initial_state: ResumeAgentState = {
+        "job_title": job_row.title,
+        "job_company": job_row.company,
+        "job_seniority": job_row.seniority,
+        "job_work_model": job_row.work_model,
+        "job_required_skills": list(job_row.required_skills),
+        "job_matched_skills": list(job_row.matched_skills),
+        "job_missing_gaps": list(job_row.missing_gaps),
+        "job_resume_highlights": list(job_row.resume_highlights),
+        "job_raw_description": job_row.raw_description,
+        "language": req.language,
+    }
+
+    try:
+        final_state: ResumeAgentState = await compiled_graph.ainvoke(initial_state)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Resume Agent execution failed: {exc}",
+        ) from exc
+
+    tailored: TailoredResume | None = final_state.get("tailored_resume")
+    if tailored is None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Resume Agent did not return a TailoredResume.",
+        )
+
+    ats_score = int(final_state.get("ats_score", 0))
+    audit_warnings = list(final_state.get("audit_warnings", []))
+    projects_payload = [p.model_dump() for p in tailored.tailored_projects]
+
+    if existing is None:
+        record = TailoredResumeRecord(
+            job_id=job_row.id,
+            headline=tailored.headline,
+            professional_summary=tailored.professional_summary,
+            ats_keywords=tailored.ats_keywords,
+            highlighted_skills=tailored.highlighted_skills,
+            tailored_projects=projects_payload,
+            cover_note=tailored.cover_note,
+            markdown_resume=tailored.markdown_resume,
+            ats_score=ats_score,
+            audit_warnings=audit_warnings,
+            model_used=settings.resume_gemini_model,
+        )
+        session.add(record)
+    else:
+        record = existing
+        record.headline = tailored.headline
+        record.professional_summary = tailored.professional_summary
+        record.ats_keywords = tailored.ats_keywords
+        record.highlighted_skills = tailored.highlighted_skills
+        record.tailored_projects = projects_payload
+        record.cover_note = tailored.cover_note
+        record.markdown_resume = tailored.markdown_resume
+        record.ats_score = ats_score
+        record.audit_warnings = audit_warnings
+        record.model_used = settings.resume_gemini_model
+        record.updated_at = datetime.now(UTC)
+
+    await session.commit()
+    await session.refresh(record)
+
+    return _to_resume_response(
+        record=record,
+        cached=False,
+        isolated_key_active=isolated_active,
     )
