@@ -11,6 +11,7 @@ def _make_job(
     seniority: str = "junior",
     work_model: str = "remoto",
     location: str | None = None,
+    posted_days_ago: int | None = None,
 ) -> ParsedJob:
     return ParsedJob(
         title="Desenvolvedor Python",
@@ -19,6 +20,7 @@ def _make_job(
         seniority=seniority,  # type: ignore[arg-type]
         work_model=work_model,  # type: ignore[arg-type]
         location=location,
+        posted_days_ago=posted_days_ago,
     )
 
 
@@ -104,3 +106,18 @@ def test_gatekeeper_hybrid_only_allowed_in_target_region() -> None:
         ).passed
         is True
     )
+
+
+@pytest.mark.unit
+def test_gatekeeper_rejects_jobs_older_than_60_days() -> None:
+    gatekeeper = RuleGatekeeper(
+        disallowed_seniorities={"pleno", "senior"},
+        allowed_onsite_regions={"manaus", "am", "amazonas"},
+        max_job_age_days=60,
+    )
+    assert gatekeeper.evaluate(_make_job(posted_days_ago=15)).passed is True
+    assert gatekeeper.evaluate(_make_job(posted_days_ago=60)).passed is True
+    rejected = gatekeeper.evaluate(_make_job(posted_days_ago=61))
+    assert rejected.passed is False
+    assert rejected.reason is not None
+    assert "61 dias" in rejected.reason

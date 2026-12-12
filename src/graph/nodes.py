@@ -33,6 +33,8 @@ PARSER_SYSTEM_PROMPT = (
     "Se a senioridade ou modelo de trabalho nao estiver explicito, utilize 'nao_informado'. "
     "Classifique seniority em: estagio, trainee, junior, pleno, senior, nao_informado. "
     "Classifique work_model em: remoto, hibrido, presencial, nao_informado. "
+    "Se o texto indicar ha quanto tempo a vaga foi publicada (ex: 'ha 3 dias', '2 months ago', "
+    "'ha 4 meses'), preencha posted_days_ago com o numero aproximado de dias; caso contrario null. "
     "Liste em eliminatory_requirements exigencias obrigatorias como anos minimos de experiencia, "
     "stacks obrigatorias ou restricoes geograficas."
 )
@@ -69,12 +71,23 @@ class RuleGatekeeper:
         self,
         disallowed_seniorities: set[str],
         allowed_onsite_regions: set[str],
+        max_job_age_days: int = 60,
     ) -> None:
         self._disallowed_seniorities = {_strip_accents(s) for s in disallowed_seniorities}
         self._allowed_onsite_regions = {_strip_accents(r) for r in allowed_onsite_regions}
+        self._max_job_age_days = max_job_age_days
 
     def evaluate(self, job: ParsedJob) -> GatekeeperDecision:
         """Apply deterministic rules to accept or reject a parsed job posting."""
+        if job.posted_days_ago is not None and job.posted_days_ago > self._max_job_age_days:
+            return GatekeeperDecision(
+                passed=False,
+                reason=(
+                    f"Vaga expirada: publicada ha {job.posted_days_ago} dias "
+                    f"(limite maximo: {self._max_job_age_days} dias)."
+                ),
+            )
+
         normalized_seniority = _strip_accents(job.seniority)
         if normalized_seniority in self._disallowed_seniorities:
             return GatekeeperDecision(
@@ -123,13 +136,18 @@ class JobHunterNodes:
         self._gatekeeper = RuleGatekeeper(
             disallowed_seniorities=settings.disallowed_seniorities,
             allowed_onsite_regions=settings.allowed_onsite_regions,
+            max_job_age_days=settings.max_job_age_days,
         )
 
     async def collector_node(self, state: JobHunterState) -> JobHunterState:
         """Collect raw job postings and deduplicate against batch and PostgreSQL."""
         queries = state.get("queries") or self._settings.default_search_queries
         include_domains = state.get("include_domains")
-        raw_jobs = await self._search_provider.search(queries, include_domains=include_domains)
+        raw_jobs = await self._search_provider.search(
+            queries,
+            include_domains=include_domains,
+            max_age_days=self._settings.max_job_age_days,
+        )
         collected_count = len(raw_jobs)
 
         if not raw_jobs:

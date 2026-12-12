@@ -30,8 +30,11 @@ Objetivo direto: atuar no desenho, implementacao, avaliacao e deploy de sistemas
   - Vagas com stack eliminatoria fora do perfil: Java/Spring Boot, C#/.NET, Ruby on Rails, PHP legado ou mobile nativo (Swift/Objective-C/Kotlin).
   - Vagas 100% presenciais fora das regioes alvo sem opcao remota.
 
-## Idiomas e Links
+## Contato, Idiomas e Links
 
-- Portugues: Nativo | Ingles: Tecnico (leitura e escrita tecnica).
-- GitHub: https://github.com/augdev1
-- LinkedIn: https://www.linkedin.com/in/augusto-sousa-830719284/
+- Localizacao: Manaus, AM - Brasil
+- Telefone / WhatsApp: +55 92 9287-3687
+- E-mail: augustosousa1798@gmail.com
+- LinkedIn: linkedin.com/in/augusto-sousa-830719284
+- GitHub: github.com/augdev1
+- Idiomas: Portugues (Nativo) | Ingles (Tecnico - leitura e escrita tecnica)

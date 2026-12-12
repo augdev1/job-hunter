@@ -74,6 +74,7 @@ class Settings(BaseSettings):
         default="manaus,am,amazonas",
         alias="ALLOWED_ONSITE_REGIONS",
     )
+    max_job_age_days: int = Field(default=60, ge=1, le=365, alias="MAX_JOB_AGE_DAYS")
     min_notify_score: int = Field(default=75, ge=0, le=100, alias="MIN_NOTIFY_SCORE")
 
     # Profile RAG

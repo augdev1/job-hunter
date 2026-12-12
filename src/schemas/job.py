@@ -50,6 +50,11 @@ class ParsedJob(BaseModel):
     seniority: SeniorityLevel
     work_model: WorkModel
     location: str | None = Field(default=None, max_length=200)
+    posted_days_ago: int | None = Field(
+        default=None,
+        ge=0,
+        description="Estimated age of the job posting in days if stated in the source text.",
+    )
     required_skills: list[str] = Field(default_factory=list)
     eliminatory_requirements: list[str] = Field(default_factory=list)
 

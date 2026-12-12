@@ -65,6 +65,32 @@ def resolve_include_domains(sources: Sequence[str] | None) -> list[str] | None:
     return domains or None
 
 
+def estimate_posted_days_ago(posted_at: str | None) -> int | None:
+    """Parse relative job posting dates (PT/EN) into an approximate age in days."""
+    if not posted_at:
+        return None
+    text = posted_at.strip().lower()
+    if any(tok in text for tok in ("hoje", "today", "just posted", "agora", "hour", "hora")):
+        return 0
+    if "ontem" in text or "yesterday" in text:
+        return 1
+
+    match = re.search(r"(\d+)\s*\+?\s*(dia|day|semana|week|mes|mês|meses|month|ano|year)", text)
+    if not match:
+        return None
+    qty = int(match.group(1))
+    unit = match.group(2)
+    if unit.startswith(("dia", "day")):
+        return qty
+    if unit.startswith(("semana", "week")):
+        return qty * 7
+    if unit.startswith(("mes", "mês", "month")):
+        return qty * 30
+    if unit.startswith(("ano", "year")):
+        return qty * 365
+    return None
+
+
 @runtime_checkable
 class JobSearchProvider(Protocol):
     """Protocol for decoupled job search API providers."""
@@ -74,6 +100,7 @@ class JobSearchProvider(Protocol):
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
+        max_age_days: int = 60,
     ) -> list[RawJobPosting]:
         """Execute search queries and return raw job postings."""
         ...
@@ -93,6 +120,7 @@ class TavilyJobSearchProvider:
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
+        max_age_days: int = 60,
     ) -> list[RawJobPosting]:
         if not self._api_key:
             raise ValueError("TAVILY_API_KEY must be configured when SEARCH_PROVIDER=tavily.")
@@ -106,6 +134,7 @@ class TavilyJobSearchProvider:
                     "search_depth": "advanced",
                     "max_results": max_results_per_query,
                     "include_raw_content": True,
+                    "days": max_age_days,
                 }
                 if include_domains:
                     payload["include_domains"] = include_domains
@@ -180,6 +209,7 @@ class SerpApiJobSearchProvider:
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
+        max_age_days: int = 60,
     ) -> list[RawJobPosting]:
         if not self._api_key:
             raise ValueError("SERPAPI_API_KEY must be configured when SEARCH_PROVIDER=serpapi.")
@@ -196,6 +226,16 @@ class SerpApiJobSearchProvider:
                     )
 
                 for item in jobs_list:
+                    detected = item.get("detected_extensions") or {}
+                    posted_at = (
+                        str(detected.get("posted_at", "")).strip()
+                        if isinstance(detected, dict)
+                        else ""
+                    )
+                    age_days = estimate_posted_days_ago(posted_at)
+                    if age_days is not None and age_days > max_age_days:
+                        continue
+
                     apply_options = item.get("apply_options") or []
                     url = ""
                     if apply_options and isinstance(apply_options, list):
@@ -212,9 +252,11 @@ class SerpApiJobSearchProvider:
                     company = str(item.get("company_name", "")).strip()
                     location = str(item.get("location", "")).strip() or None
                     location_label = location or "Nao informada"
+                    posted_label = posted_at or "Nao informada"
                     combined_content = (
                         f"Titulo: {title}\nEmpresa: {company}\n"
-                        f"Localizacao: {location_label}\n\n"
+                        f"Localizacao: {location_label}\n"
+                        f"Publicado ha: {posted_label}\n\n"
                         f"{description}"
                     )
                     results.append(
@@ -244,8 +286,9 @@ class MockJobSearchProvider:
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
+        max_age_days: int = 60,
     ) -> list[RawJobPosting]:
-        del queries, max_results_per_query, include_domains
+        del queries, max_results_per_query, include_domains, max_age_days
         return list(self._postings)
 
 
@@ -261,12 +304,14 @@ class FallbackJobSearchProvider:
         queries: list[str],
         max_results_per_query: int = 5,
         include_domains: list[str] | None = None,
+        max_age_days: int = 60,
     ) -> list[RawJobPosting]:
         try:
             results = await self._primary.search(
                 queries,
                 max_results_per_query=max_results_per_query,
                 include_domains=include_domains,
+                max_age_days=max_age_days,
             )
             if results:
                 return results
@@ -282,6 +327,7 @@ class FallbackJobSearchProvider:
             queries,
             max_results_per_query=max_results_per_query,
             include_domains=include_domains,
+            max_age_days=max_age_days,
         )
 
 

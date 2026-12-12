@@ -6,7 +6,12 @@ import httpx
 import pytest
 from src.core.llm import is_retryable_llm_error
 from src.graph.rag import chunk_text, reciprocal_rank_fusion
-from src.tools.search_jobs import compute_url_hash, normalize_url, resolve_include_domains
+from src.tools.search_jobs import (
+    compute_url_hash,
+    estimate_posted_days_ago,
+    normalize_url,
+    resolve_include_domains,
+)
 
 
 @pytest.mark.unit
@@ -78,3 +83,14 @@ def test_resolve_include_domains_for_linkedin_and_all() -> None:
         "br.linkedin.com",
         "gupy.io",
     ]
+
+
+@pytest.mark.unit
+def test_estimate_posted_days_ago_parses_pt_and_en_dates() -> None:
+    assert estimate_posted_days_ago("hoje") == 0
+    assert estimate_posted_days_ago("3 days ago") == 3
+    assert estimate_posted_days_ago("ha 2 semanas") == 14
+    assert estimate_posted_days_ago("2 months ago") == 60
+    assert estimate_posted_days_ago("ha 3 meses") == 90
+    assert estimate_posted_days_ago("1 year ago") == 365
+    assert estimate_posted_days_ago(None) is None

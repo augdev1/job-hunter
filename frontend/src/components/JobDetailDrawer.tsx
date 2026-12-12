@@ -31,48 +31,134 @@ const STATUS_OPTIONS: Array<{ value: ApplicationStatus; label: string }> = [
   { value: "discarded", label: "Descartada" },
 ];
 
-function openPrintableResume(resume: TailoredResumeResponse, jobTitle: string) {
+function openPrintableResume(resume: TailoredResumeResponse) {
   const escaped = resume.markdown_resume
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
-  const htmlLines = escaped
-    .split("\n")
-    .map((line) => {
-      if (line.startsWith("# ")) return `<h1>${line.slice(2)}</h1>`;
-      if (line.startsWith("## ")) return `<h2>${line.slice(3)}</h2>`;
-      if (line.startsWith("### ")) return `<h3>${line.slice(4)}</h3>`;
-      if (line.startsWith("- ") || line.startsWith("* ")) {
-        return `<li>${line.slice(2).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</li>`;
-      }
-      if (!line.trim()) return "<br/>";
-      return `<p>${line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</p>`;
-    })
-    .join("\n");
+  const lines = escaped.split("\n");
+  const blocks: string[] = [];
+  let inList = false;
 
-  const win = window.open("", "_blank", "width=850,height=1000");
+  const formatInline = (text: string) =>
+    text
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (inList) {
+        blocks.push("</ul>");
+        inList = false;
+      }
+      continue;
+    }
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      if (!inList) {
+        blocks.push("<ul>");
+        inList = true;
+      }
+      blocks.push(`<li>${formatInline(line.slice(2))}</li>`);
+      continue;
+    }
+    if (inList) {
+      blocks.push("</ul>");
+      inList = false;
+    }
+    if (line.startsWith("# ")) {
+      blocks.push(`<h1>${formatInline(line.slice(2))}</h1>`);
+    } else if (line.startsWith("## ")) {
+      blocks.push(`<h2>${formatInline(line.slice(3))}</h2>`);
+    } else if (line.startsWith("### ")) {
+      blocks.push(`<h3>${formatInline(line.slice(4))}</h3>`);
+    } else {
+      blocks.push(`<p>${formatInline(line)}</p>`);
+    }
+  }
+  if (inList) blocks.push("</ul>");
+
+  const win = window.open("", "_blank", "width=850,height=1100");
   if (!win) return;
   win.document.write(`<!doctype html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Curriculo ATS - ${jobTitle}</title>
+  <title></title>
   <style>
-    @page { size: A4; margin: 18mm; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111; line-height: 1.45; font-size: 11pt; max-width: 760px; margin: 0 auto; }
-    h1 { font-size: 18pt; margin: 0 0 6px 0; border-bottom: 1.5px solid #222; padding-bottom: 4px; }
-    h2 { font-size: 12pt; text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 0 6px 0; border-bottom: 1px solid #ccc; padding-bottom: 2px; }
-    h3 { font-size: 11pt; margin: 10px 0 3px 0; }
-    p { margin: 4px 0; }
-    li { margin: 3px 0 3px 18px; }
+    /* margin: 0 na regra @page remove data/hora e titulo do navegador na impressao PDF */
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #111827;
+      font-family: "Inter", Arial, Helvetica, sans-serif;
+      font-size: 9.4pt;
+      line-height: 1.34;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 11mm 14mm;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 16pt;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 3px 0;
+      color: #000000;
+    }
+    h2 {
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 10px 0 4px 0;
+      padding-bottom: 2px;
+      border-bottom: 1px solid #d1d5db;
+      color: #111827;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 9.6pt;
+      font-weight: 700;
+      margin: 7px 0 2px 0;
+      color: #000000;
+      break-after: avoid;
+    }
+    p {
+      margin: 2px 0 4px 0;
+    }
+    ul {
+      margin: 2px 0 5px 0;
+      padding-left: 16px;
+    }
+    li {
+      margin: 1.5px 0;
+    }
+    code {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 8.6pt;
+      background: #f3f4f6;
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
-<body>${htmlLines}</body>
+<body>
+  <main class="page">${blocks.join("\n")}</main>
+</body>
 </html>`);
   win.document.close();
   win.focus();
-  win.print();
+  setTimeout(() => win.print(), 150);
 }
 
 export function JobDetailDrawer({
@@ -478,7 +564,7 @@ export function JobDetailDrawer({
                         </button>
                         <button
                           type="button"
-                          onClick={() => openPrintableResume(activeResume, job.title)}
+                          onClick={() => openPrintableResume(activeResume)}
                           className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent/50 bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/25"
                         >
                           <Printer className="h-3 w-3" />
