@@ -43,7 +43,7 @@ def compute_url_hash(url: str) -> str:
 
 
 SOURCE_DOMAIN_MAP: dict[str, list[str]] = {
-    "linkedin": ["linkedin.com", "br.linkedin.com"],
+    "linkedin": ["br.linkedin.com", "linkedin.com"],
     "gupy": ["gupy.io"],
     "indeed": ["br.indeed.com", "indeed.com"],
     "greenhouse": ["boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com"],
@@ -126,14 +126,21 @@ class TavilyJobSearchProvider:
             raise ValueError("TAVILY_API_KEY must be configured when SEARCH_PROVIDER=tavily.")
 
         results: list[RawJobPosting] = []
+        linkedin_selected = bool(
+            include_domains and any("linkedin.com" in dom for dom in include_domains)
+        )
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             for query in queries:
+                effective_query = query
+                if linkedin_selected and "jobs/view" not in query.lower():
+                    effective_query = f"{query} Brasil" if "brasil" not in query.lower() else query
+
                 payload: dict[str, Any] = {
                     "api_key": self._api_key,
-                    "query": query,
+                    "query": effective_query,
                     "search_depth": "advanced",
                     "max_results": max_results_per_query,
-                    "include_raw_content": True,
+                    "include_raw_content": not linkedin_selected,
                     "days": max_age_days,
                 }
                 if include_domains:
@@ -143,7 +150,12 @@ class TavilyJobSearchProvider:
                 data: dict[str, Any] = response.json()
                 for item in data.get("results", []):
                     url = str(item.get("url", "")).strip()
-                    content = str(item.get("raw_content") or item.get("content") or "").strip()
+                    is_linkedin_url = "linkedin.com" in url.lower()
+                    # LinkedIn raw_content contains ~15KB of login-wall chrome; prefer clean content
+                    if is_linkedin_url:
+                        content = str(item.get("content") or item.get("raw_content") or "").strip()
+                    else:
+                        content = str(item.get("raw_content") or item.get("content") or "").strip()
                     if not url or not content:
                         continue
                     results.append(
@@ -237,16 +249,29 @@ class SerpApiJobSearchProvider:
                         continue
 
                     apply_options = item.get("apply_options") or []
+                    candidate_urls: list[str] = []
+                    if isinstance(apply_options, list):
+                        for opt in apply_options:
+                            if isinstance(opt, dict):
+                                link = str(opt.get("link", "")).strip()
+                                if link:
+                                    candidate_urls.append(link)
+                    related = item.get("related_links") or [{}]
+                    fallback_url = str(item.get("share_link") or related[0].get("link", "")).strip()
+                    if fallback_url:
+                        candidate_urls.append(fallback_url)
+
                     url = ""
-                    if apply_options and isinstance(apply_options, list):
-                        url = str(apply_options[0].get("link", "")).strip()
-                    if not url:
-                        related = item.get("related_links") or [{}]
-                        url = str(item.get("share_link") or related[0].get("link", "")).strip()
+                    if include_domains:
+                        for cand in candidate_urls:
+                            if any(dom in cand.lower() for dom in include_domains):
+                                url = cand
+                                break
+                    elif candidate_urls:
+                        url = candidate_urls[0]
+
                     description = str(item.get("description", "")).strip()
                     if not url or not description:
-                        continue
-                    if include_domains and not any(dom in url.lower() for dom in include_domains):
                         continue
                     title = str(item.get("title", "")).strip()
                     company = str(item.get("company_name", "")).strip()
@@ -306,8 +331,16 @@ class FallbackJobSearchProvider:
         include_domains: list[str] | None = None,
         max_age_days: int = 60,
     ) -> list[RawJobPosting]:
+        # When explicit domain filters (e.g. LinkedIn) are requested and fallback is Tavily,
+        # prefer Tavily first because it natively filters include_domains reliably.
+        first = self._primary
+        second = self._fallback
+        if include_domains and isinstance(self._fallback, TavilyJobSearchProvider):
+            first = self._fallback
+            second = self._primary
+
         try:
-            results = await self._primary.search(
+            results = await first.search(
                 queries,
                 max_results_per_query=max_results_per_query,
                 include_domains=include_domains,
@@ -323,7 +356,7 @@ class FallbackJobSearchProvider:
                 "Primary search provider failed (%s); falling back to secondary provider.",
                 exc,
             )
-        return await self._fallback.search(
+        return await second.search(
             queries,
             max_results_per_query=max_results_per_query,
             include_domains=include_domains,

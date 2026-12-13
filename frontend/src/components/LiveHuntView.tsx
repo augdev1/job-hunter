@@ -484,6 +484,43 @@ export function LiveHuntView({
                 ))}
               </div>
             )}
+            {/* Discarded / Filtered Jobs Transparency Log */}
+            {huntStatus.discarded_jobs && huntStatus.discarded_jobs.length > 0 && (
+              <div className="mt-5 border-t border-[#1e1e1e] pt-4">
+                <p className="mb-2 font-mono text-[11px] font-semibold tracking-wider text-amber-400 uppercase">
+                  Vagas descartadas pelo Parser / Gatekeeper ({huntStatus.discarded_jobs.length})
+                </p>
+                <div className="space-y-1.5">
+                  {huntStatus.discarded_jobs.map((item, idx) => (
+                    <div
+                      key={`${item.url}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 uppercase">
+                            {item.stage}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-300">
+                            {extractDomain(item.url)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-zinc-400">{item.reason}</p>
+                      </div>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 rounded border border-[#2a2a2a] p-1 text-zinc-400 hover:border-amber-400 hover:text-amber-300"
+                        title="Abrir link da vaga descartada"
+                      >
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

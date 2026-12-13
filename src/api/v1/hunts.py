@@ -24,6 +24,7 @@ from src.graph.workflow import execute_hunt_run
 from src.models.job import HuntRun
 from src.schemas.job import (
     DeleteResponse,
+    DiscardedJobSummary,
     HuntListResponse,
     HuntRunStatus,
     HuntStatusResponse,
@@ -37,6 +38,9 @@ router = APIRouter(prefix="/hunts", tags=["Hunts"])
 
 
 def _to_hunt_status_response(run_row: HuntRun) -> HuntStatusResponse:
+    discarded = [
+        DiscardedJobSummary.model_validate(item) for item in (run_row.discarded_jobs or [])
+    ]
     return HuntStatusResponse(
         run_id=run_row.id,
         status=cast(HuntRunStatus, run_row.status),
@@ -46,6 +50,7 @@ def _to_hunt_status_response(run_row: HuntRun) -> HuntStatusResponse:
         filtered_count=run_row.filtered_count,
         approved_count=run_row.approved_count,
         notified_count=run_row.notified_count,
+        discarded_jobs=discarded,
         error_message=run_row.error_message,
         created_at=run_row.created_at,
         started_at=run_row.started_at,

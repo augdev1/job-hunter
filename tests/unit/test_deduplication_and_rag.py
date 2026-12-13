@@ -77,10 +77,10 @@ def test_is_retryable_llm_error_detection() -> None:
 def test_resolve_include_domains_for_linkedin_and_all() -> None:
     assert resolve_include_domains(None) is None
     assert resolve_include_domains(["all"]) is None
-    assert resolve_include_domains(["linkedin"]) == ["linkedin.com", "br.linkedin.com"]
+    assert resolve_include_domains(["linkedin"]) == ["br.linkedin.com", "linkedin.com"]
     assert resolve_include_domains(["linkedin", "gupy"]) == [
-        "linkedin.com",
         "br.linkedin.com",
+        "linkedin.com",
         "gupy.io",
     ]
 

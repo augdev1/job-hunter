@@ -150,6 +150,10 @@ async def execute_hunt_run(
             run_row.filtered_count = final_state.get("filtered_count", 0)
             run_row.approved_count = final_state.get("approved_count", 0)
             run_row.notified_count = final_state.get("notified_count", 0)
+            run_row.discarded_jobs = [
+                {"url": item.url, "stage": item.stage, "reason": item.reason}
+                for item in final_state.get("discarded_jobs", [])
+            ]
             run_row.completed_at = datetime.now(UTC)
             await session.commit()
 

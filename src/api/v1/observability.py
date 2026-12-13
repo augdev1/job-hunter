@@ -15,6 +15,7 @@ from src.core.config import Settings
 from src.models.job import HuntRun, JobPosting, ProfileChunk
 from src.schemas.job import (
     BreakdownItemSchema,
+    DiscardedJobSummary,
     HuntRunStatus,
     HuntStatusResponse,
     ObservabilitySummaryResponse,
@@ -82,6 +83,9 @@ async def get_observability_summary(
             filtered_count=r.filtered_count,
             approved_count=r.approved_count,
             notified_count=r.notified_count,
+            discarded_jobs=[
+                DiscardedJobSummary.model_validate(item) for item in (r.discarded_jobs or [])
+            ],
             error_message=r.error_message,
             created_at=r.created_at,
             started_at=r.started_at,

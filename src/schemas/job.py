@@ -193,6 +193,14 @@ class HuntTriggerResponse(BaseModel):
     queries: list[str]
 
 
+class DiscardedJobSummary(BaseModel):
+    """Represents a job discarded by Parser, Gatekeeper, or Matcher with its exact reason."""
+
+    url: str
+    stage: str
+    reason: str
+
+
 class HuntStatusResponse(BaseModel):
     """Response model for GET /api/v1/hunts/{run_id}."""
 
@@ -206,6 +214,7 @@ class HuntStatusResponse(BaseModel):
     filtered_count: int = Field(..., ge=0)
     approved_count: int = Field(..., ge=0)
     notified_count: int = Field(..., ge=0)
+    discarded_jobs: list[DiscardedJobSummary] = Field(default_factory=list)
     error_message: str | None = None
     created_at: datetime
     started_at: datetime | None = None

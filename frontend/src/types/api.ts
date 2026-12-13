@@ -34,6 +34,12 @@ export interface HuntTriggerResponse {
   queries: string[];
 }
 
+export interface DiscardedJobSummary {
+  url: string;
+  stage: string;
+  reason: string;
+}
+
 export interface HuntStatusResponse {
   run_id: string;
   status: HuntRunStatus;
@@ -43,6 +49,7 @@ export interface HuntStatusResponse {
   filtered_count: number;
   approved_count: number;
   notified_count: number;
+  discarded_jobs?: DiscardedJobSummary[];
   error_message: string | null;
   created_at: string;
   started_at: string | null;

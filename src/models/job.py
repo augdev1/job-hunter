@@ -45,6 +45,9 @@ class HuntRun(Base):
     filtered_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     approved_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     notified_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    discarded_jobs: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONType, nullable=False, default=list
+    )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
